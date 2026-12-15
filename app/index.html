@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#ecedef" />
+    <meta name="description" content="Keep every test you get back in one place, and practice on new questions in your teacher's style." />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <title>Exam Shelf</title>
+    <script>
+      (function () {
+        var p = localStorage.getItem("exam-shelf-theme");
+        var dark = p === "dark" || (p !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+      })();
+    </script>
+  </head>
+  <body class="es-root">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
