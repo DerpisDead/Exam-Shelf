@@ -55,7 +55,7 @@ function reply(body) {
       const isMc = n - from < mc;
       questions.push({
         type: isMc ? "mc" : "short",
-        stem: isMc ? `Synthetic question ${n}: a gas at ${n + 1}.0 atm occupies 3.0 L. What volume at 1.0 atm?` : `Synthetic question ${n}: find the moles in ${n * 11.2} L of gas at STP.`,
+        stem: isMc ? `Synthetic question ${n}: a gas at ${n + 1}.0 atm occupies 3.0 L. What volume at 1.0 atm?` : `Synthetic question ${n}: find the moles in ${(n * 11.2).toFixed(1)} L of gas at STP.`,
         options: isMc ? [`${(n + 1) * 1.5} L`, `${(n + 1) * 3} L`, `${(n + 1) * 6} L`, "1.0 L"] : [],
         answer: isMc ? "B" : `${(n / 2).toFixed(2)} mol`,
         explanation: "Synthetic explanation: P₁V₁ = P₂V₂, so V₂ = P₁V₁ / P₂.",

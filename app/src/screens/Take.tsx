@@ -22,8 +22,9 @@ export function symbolsFor(className: string | undefined): string[] {
 
 export function Take() {
   const { attemptId } = useParams();
-  const bundle = useAttemptBundle(attemptId);
-  if (bundle.isPending)
+  const bundle = useAttemptBundle(attemptId, { fresh: true });
+  const [openedAt] = useState(() => Date.now());
+  if (bundle.isPending || (bundle.dataUpdatedAt < openedAt && bundle.isFetching))
     return (
       <div className="take-page"><div className="take"><Placeholder h={44} /><Placeholder h={240} /></div></div>
     );

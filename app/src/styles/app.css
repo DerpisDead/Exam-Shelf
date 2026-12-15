@@ -12,6 +12,9 @@ h1, h2, h3, p { text-wrap: pretty; }
 input, textarea, select, button { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .es-root :focus:not(:focus-visible) { outline: none; }
+/* Fields draw their ring on the rounded control, so the input inside must not add a second one. */
+.es-root .es-field__control input:focus-visible, .es-root .es-field__control select:focus-visible,
+.es-field__control input:focus-visible, .es-field__control select:focus-visible { outline: none; }
 * { scrollbar-color: var(--line-control) transparent; }
 
 /* ---------- frame ---------- */
@@ -255,6 +258,24 @@ input, textarea, select, button { font: inherit; color: inherit; }
   .take-side { display: flex; flex-direction: column; gap: var(--space-3); position: sticky; top: var(--space-8); padding-top: 72px; }
   .take-side .qgrid { grid-template-columns: repeat(4, 1fr); }
   .take-layout .take { margin: 0; }
+}
+
+/* Rows that navigate are links; they read as rows, not underlined text. */
+a.es-row, a.classrow, a.testrow, a.result { text-decoration: none; color: inherit; }
+/* The date needs room for "11/20/2026" and the native picker at 375px; the count needs three digits. */
+.date-grid { grid-template-columns: 3fr 2fr; }
+
+.only-laptop { display: none; }
+@media (min-width: 1024px) {
+  .only-laptop { display: block; }
+  .results-next { padding-top: var(--space-6); }
+  /* Me is a short settings column; full width pushes each value far from its label. */
+  .me-page { max-width: 760px; }
+}
+/* Setup and sign-in: the dock button lines up with the 440px content column. */
+@media (min-width: 480px) {
+  .setup-page .dock { left: 0; right: 0; padding-left: calc((100vw - 440px) / 2 + var(--space-5)); padding-right: calc((100vw - 440px) / 2 + var(--space-5)); max-width: none; margin: 0; }
+  .setup-page .dock .es-btn { flex: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {

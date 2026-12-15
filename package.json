@@ -7,7 +7,9 @@
     "db:test": "supabase test db",
     "functions:serve": "supabase functions serve --env-file supabase/functions/.env.local",
     "stub": "node tests/stub/anthropic-stub.mjs",
-    "test:functions": "node --test tests/functions.test.mjs"
+    "test:functions": "node --test tests/functions.test.mjs",
+    "test:unit": "npm --prefix app test && deno test supabase/functions/_tests",
+    "test:e2e": "node tests/e2e/walkthrough.mjs"
   },
   "devDependencies": {
     "supabase": "^2"

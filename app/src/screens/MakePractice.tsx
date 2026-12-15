@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { qk, useAttemptBundle, useClasses, useTests, type TestRow } from "../data/queries";
-import { joinAnd, shortDate } from "../lib/format";
+import { joinAnd, plural, shortDate } from "../lib/format";
 import { callFunction } from "../lib/supabase";
 import { Header } from "../ui/Header";
 import { Icon } from "../ui/Icon";
@@ -179,10 +179,10 @@ export function MakePractice() {
             </Chip>
           ))}
         </Chips>
-        {choices.some((n) => n > cap) && (
+        {chosen.length > 0 && choices.some((n) => n > cap) && (
           <div className="es-pad" style={{ marginTop: "var(--space-3)" }}>
             <p className="inline-note">
-              Your {first?.kind ?? "test"} has {totalQ} questions. We can write up to {cap} that stay close to it.
+              {chosen.length === 1 ? `Your ${first?.kind ?? "test"} has` : "Your tests have"} {plural(totalQ, "question")}. We can write up to {cap} that stay close to {chosen.length === 1 ? "it" : "them"}.
             </p>
           </div>
         )}

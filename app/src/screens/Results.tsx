@@ -123,11 +123,19 @@ export function Results() {
               </div>
             </>
           )}
+          <div className="only-laptop es-pad results-next">
+            {perfect ? (
+              <Button quiet onClick={() => navigate(`/practice/new?test=${b.set.source_test_ids[0]}`)}>Make another set</Button>
+            ) : (
+              <Button quiet disabled={grading} onClick={() => navigate(`/practice/new?from=${a.id}`)}>Practice misses</Button>
+            )}
+          </div>
         </div>
         <div className="results-review">
           {!grading && <ReviewPanel b={b} embedded />}
         </div>
       </div>
+      <div className="only-phone">
       <Dock>
         {perfect ? (
           <Button quiet onClick={() => navigate(`/practice/new?test=${b.set.source_test_ids[0]}`)}>Make another set</Button>
@@ -138,6 +146,7 @@ export function Results() {
           Review answers
         </Button>
       </Dock>
+      </div>
     </div>
   );
 }

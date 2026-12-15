@@ -210,7 +210,15 @@ function Chart({ points, best, on, setOn }: { points: Pt[]; best: Pt; on: string
   const lastI = points.length - 1;
   const bestI = points.indexOf(best);
   const sel = points.findIndex((p) => p.a.id === on);
-  const step = Math.ceil(points.length / Math.max(2, Math.floor((W - L - R) / 56)));
+  // Label the first set of each month, skipping any that would sit closer than 40px to the last label.
+  const monthTicks: number[] = [];
+  points.forEach((p, i) => {
+    const m = metaDate(p.a.submitted_at).slice(0, 3);
+    const prev = monthTicks.length ? monthTicks[monthTicks.length - 1] : -1;
+    if (prev >= 0 && metaDate(points[prev].a.submitted_at).slice(0, 3) === m) return;
+    if (prev >= 0 && x(i) - x(prev) < 40) return;
+    monthTicks.push(i);
+  });
   const label = points.map((p) => `${shortDate(p.a.submitted_at)}, ${Math.round(p.v)} percent`).join("; ");
 
   return (
@@ -245,9 +253,9 @@ function Chart({ points, best, on, setOn }: { points: Pt[]; best: Pt; on: string
             {Math.round(points[sel].v)}% · {points[sel].s.title.length > 26 ? points[sel].s.title.slice(0, 25) + "…" : points[sel].s.title}
           </text>
         )}
-        {points.map((p, i) => (i % step === 0 || i === lastI) && (i === lastI || lastI - i >= step) ? (
-          <text key={`x${i}`} x={x(i)} y={H - 6} textAnchor="middle">{metaDate(p.a.submitted_at).slice(0, 3)}</text>
-        ) : null)}
+        {monthTicks.map((i) => (
+          <text key={`x${i}`} x={x(i)} y={H - 6} textAnchor="middle">{metaDate(points[i].a.submitted_at).slice(0, 3)}</text>
+        ))}
       </svg>
     </div>
   );

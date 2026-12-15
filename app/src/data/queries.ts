@@ -23,13 +23,13 @@ export const qk = {
   profile: ["profile"] as const,
   classes: ["classes"] as const,
   tests: ["tests"] as const,
-  test: (id: string) => ["test", id] as const,
+  test: (id: string) => ["tests", id] as const, // under "tests" so refreshing the list refreshes each test
   pages: (id: string) => ["pages", id] as const,
   testQuestions: (id: string) => ["test-questions", id] as const,
   sets: ["sets"] as const,
-  set: (id: string) => ["set", id] as const,
+  set: (id: string) => ["sets", id] as const,
   attempts: ["attempts"] as const,
-  attempt: (id: string) => ["attempt", id] as const,
+  attempt: (id: string) => ["attempts", id] as const,
   tallies: ["tallies"] as const,
 };
 
@@ -142,10 +142,12 @@ export type AttemptBundle = {
 };
 
 /** An attempt with its set, questions, saved answers and (after submit) the key. */
-export function useAttemptBundle(id: string | undefined) {
+export function useAttemptBundle(id: string | undefined, opts: { fresh?: boolean } = {}) {
   return useQuery({
     queryKey: qk.attempt(id ?? ""),
     enabled: !!id,
+    // Taking a set must start from what the database holds, not a copy cached before answers saved.
+    ...(opts.fresh ? { refetchOnMount: "always" as const, staleTime: 0 } : {}),
     queryFn: async (): Promise<AttemptBundle> => {
       const attempt = must(await supabase.from("attempts").select("*").eq("id", id!).single());
       const [set, questions, answers, keys] = await Promise.all([

@@ -22,7 +22,7 @@ export function Me() {
   const school = [p?.school_level && LEVEL[p.school_level], p?.school_year].filter(Boolean).join(" · ");
 
   return (
-    <div>
+    <div className="me-page">
       <Header title="Me" left={null} />
       <div className="es-pad">
         <div className="me-card es-card">

@@ -73,7 +73,7 @@ export function Practice() {
           set={currentSet}
           tests={allTests}
           classes={cls}
-          fine={`${madeFrom(currentSet, allTests)}${currentSet.time_limit_minutes && current.time_left_seconds != null ? ` ${currentSet.time_limit_minutes} minutes, ${Math.ceil(current.time_left_seconds / 60)} left.` : ""}`}
+          fine={`${madeFrom(currentSet, allTests)}${currentSet.time_limit_minutes && current.time_left_seconds != null ? ` ${Math.ceil(current.time_left_seconds / 60)} of ${currentSet.time_limit_minutes} minutes left.` : ""}`}
           action={
             <Link className="es-btn es-btn--block es-btn--sm" to={`/take/${current.id}`}>
               Resume, Q {pad2(current.current_q)} / {currentSet.length}

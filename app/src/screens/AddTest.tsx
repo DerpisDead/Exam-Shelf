@@ -643,7 +643,7 @@ function DetailsSheet({
             <Icon name="chevron-down" size={18} />
           </button>
         </div>
-        <div className="es-sheet__grid">
+        <div className="es-sheet__grid date-grid">
           <label className="es-fieldbox">
             <span className="es-sheet__label">Date taken</span>
             <span className="es-pillval">
