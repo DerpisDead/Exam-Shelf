@@ -1,9 +1,12 @@
 // Screen 01, steps 2 and 3: name, school stage and year, then the classes that give tests.
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { qk, useClasses, useProfile, type ClassRow } from "../data/queries";
+import { cue } from "../lib/feedback";
 import { supabase } from "../lib/supabase";
+import { animate, EASE_OUT, playShelfIntro, until, viewTransition } from "../lib/motion";
 import { Icon } from "../ui/Icon";
+import { MiniShelf } from "../ui/ShelfArt";
 import { Button, Chip, Chips, Disc, Field, IconButton } from "../ui/kit";
 import { EditClassSheet } from "./EditClass";
 
@@ -118,13 +121,40 @@ function ClassesStep({ onBack }: { onBack: () => void }) {
   const classes = useClasses();
   const [editing, setEditing] = useState<ClassRow | "new" | null>(null);
   const [busy, setBusy] = useState(false);
-  const list = classes.data ?? [];
+  const list = useMemo(() => classes.data ?? [], [classes.data]);
 
   async function finish() {
     setBusy(true);
     await supabase.from("profiles").update({ setup_done: true }).eq("id", profile.data!.id);
+    playShelfIntro();
+    // The small shelf grows into the Shelf header and each book flies to its place on it.
+    await viewTransition("shelf", async () => {
+      qc.setQueryData(qk.profile, { ...profile.data!, setup_done: true });
+      await until(() => !!document.querySelector(".shelf-hdr"), 2000);
+      // The books start moving as soon as the new screen is ready.
+      if (list.length) cue("slide");
+    });
     await qc.invalidateQueries({ queryKey: qk.profile });
   }
+
+  // A new class's row opens to its height instead of popping in.
+  const rowsRef = useRef<HTMLDivElement>(null);
+  const seenRows = useRef<Set<string> | null>(null);
+  useLayoutEffect(() => {
+    const ids = list.map((c) => c.id);
+    if (!seenRows.current) {
+      if (classes.data) seenRows.current = new Set(ids);
+      return;
+    }
+    for (const id of ids) {
+      if (seenRows.current.has(id)) continue;
+      seenRows.current.add(id);
+      const el = rowsRef.current?.querySelector<HTMLElement>(`[data-row="${id}"]`);
+      if (!el) continue;
+      const h = el.offsetHeight;
+      animate(el, [{ height: "0px", opacity: 0, overflow: "hidden" }, { height: `${h}px`, opacity: 1, overflow: "hidden" }], { duration: 240, delay: 120, easing: EASE_OUT, fill: "backwards" });
+    }
+  }, [list, classes.data]); // classes.data: first load seeds the "already shown" set
 
   return (
     <div className="setup-page page--dock">
@@ -135,9 +165,10 @@ function ClassesStep({ onBack }: { onBack: () => void }) {
           sub="Each class gets a colour and a short code, so its tests are easy to spot on your shelf"
           onBack={onBack}
         />
-        <div className="es-card" style={{ padding: "var(--space-2)" }}>
+        <MiniShelf classes={list} />
+        <div className="es-card" style={{ padding: "var(--space-2)" }} ref={rowsRef}>
           {list.map((c) => (
-            <button key={c.id} type="button" className="classrow" onClick={() => setEditing(c)} aria-label={`Edit ${c.name}`}>
+            <button key={c.id} type="button" className="classrow" data-row={c.id} onClick={() => setEditing(c)} aria-label={`Edit ${c.name}`}>
               <Disc code={c.code} color={c.color} />
               <span className="person__body">
                 <span className="person__name" style={{ display: "block" }}>{c.name}</span>

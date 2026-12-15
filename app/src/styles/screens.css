@@ -204,7 +204,7 @@
 /* Results */
 .score-line { display: flex; align-items: baseline; justify-content: center; gap: var(--space-3); margin-top: var(--space-4); }
 .score-line b { font: 500 44px/48px var(--font-mono); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.score-line span { font: 400 15px/20px var(--font-sans); color: var(--on-header-muted); }
+.score-line > span { font: 400 15px/20px var(--font-sans); color: var(--on-header-muted); }
 .explain { background: var(--surface); border-radius: var(--radius-lg); padding: var(--space-4) var(--space-5); display: flex; flex-direction: column; gap: var(--space-2); }
 .explain h3 { margin: 0; font: 500 15px/20px var(--font-sans); }
 .explain p { margin: 0; font: 400 15px/22px var(--font-sans); }
@@ -240,8 +240,8 @@
 .setup__title { margin: 0; font: 400 30px/36px var(--font-sans); letter-spacing: -0.01em; }
 .setup__sub { margin: var(--space-2) 0 0; font: 400 15px/22px var(--font-sans); color: var(--ink-muted); }
 .code { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-2); }
-.code span { height: 60px; border-radius: var(--radius-md); background: var(--surface); border: 1px solid var(--line-control); display: grid; place-items: center; font: 500 22px/1 var(--font-mono); }
-.code span[data-focus] { outline: 2px solid var(--focus); outline-offset: 2px; }
+.code > span { height: 60px; border-radius: var(--radius-md); background: var(--surface); border: 1px solid var(--line-control); display: grid; place-items: center; font: 500 22px/1 var(--font-mono); }
+.code > span[data-focus] { outline: 2px solid var(--focus); outline-offset: 2px; }
 .classrow { display: flex; align-items: center; gap: var(--space-3); min-height: 64px; padding: var(--space-2); }
 .classrow + .classrow { box-shadow: 0 -1px 0 var(--line); }
 

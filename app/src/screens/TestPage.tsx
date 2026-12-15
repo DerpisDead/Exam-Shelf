@@ -8,7 +8,7 @@ import { callFunction, supabase, type Tables } from "../lib/supabase";
 import { Header } from "../ui/Header";
 import { Icon } from "../ui/Icon";
 import { Button, Chips, EmptyState, IconButton, Kv, Placeholder, Row } from "../ui/kit";
-import { TestPaper } from "../ui/paper";
+import { paperBack, TestPaper } from "../ui/paper";
 import { Sheet } from "../ui/Sheet";
 import { Dock } from "../ui/Shell";
 import { useToast } from "../ui/Toast";
@@ -97,7 +97,7 @@ export function TestPage() {
 
   return (
     <div className="page--dock">
-      <Header title="Test" hero={t.title || "Untitled test"} sub={sub} right={{ icon: "ellipsis", label: "More", onClick: () => setMore(true) }} />
+      <Header title="Test" hero={t.title || "Untitled test"} sub={sub} onBack={() => paperBack(navigate, t.id)} right={{ icon: "ellipsis", label: "More", onClick: () => setMore(true) }} />
       <div className="sp-6" />
       <div className="two-col">
         <div className="es-pad">

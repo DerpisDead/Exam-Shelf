@@ -7,6 +7,7 @@ import { pad2, shortDate } from "../lib/format";
 import { callFunction, supabase } from "../lib/supabase";
 import { Icon } from "../ui/Icon";
 import { Button, Chip, Chips, IconButton, Placeholder } from "../ui/kit";
+import { PenRing, PenStrike } from "../ui/marks";
 import { fmtPts } from "./Practice";
 
 const KEYS = ["A", "B", "C", "D", "E"];
@@ -101,7 +102,17 @@ function Graded({ b, q }: { b: AttemptBundle; q: QuestionRow }) {
               return (
                 <div key={i} className="es-option" data-result={r} role="listitem" aria-label={`${KEYS[i]}, ${o}${verdict ? `, ${verdict.toLowerCase()}${mine && !right ? ", wrong" : ""}` : ""}`}>
                   <span className="es-option__key">{KEYS[i]}</span>
-                  <span className="es-option__text">{o}</span>
+                  <span className="es-option__text">
+                    {mine && !right ? (
+                      <span className="strike-host">
+                        {o}
+                        <PenStrike />
+                      </span>
+                    ) : (
+                      o
+                    )}
+                  </span>
+                  {right && <PenRing delay={mine ? 120 : 320} />}
                   {verdict && (
                     <span className="es-option__verdict">
                       <Icon name={right ? "circle-check" : "circle-x"} size={16} /> {verdict}

@@ -1,6 +1,9 @@
 // The paper: a typeset page standing in for a test (design system TestCard art), filled from the
 // test's own text so every thumbnail shows that test's real first questions.
-import { Link } from "react-router-dom";
+import type { MouseEvent } from "react";
+import { flushSync } from "react-dom";
+import { Link, useNavigate, type NavigateFunction } from "react-router-dom";
+import { until, viewTransition } from "../lib/motion";
 import type { ClassRow, TestRow } from "../data/queries";
 import { colorVar } from "../lib/classes";
 import { metaDate } from "../lib/format";
@@ -70,9 +73,9 @@ export function TestPaper({ test, cls, className }: { test: TestRow; cls?: Class
   );
 }
 
-export function MiniPaper({ color }: { color: string }) {
+export function MiniPaper({ color, id }: { color: string; id?: string }) {
   return (
-    <span className="mini-paper" aria-hidden="true">
+    <span className="mini-paper" aria-hidden="true" data-paper={id}>
       <b style={{ background: colorVar(color) }} />
       <i />
       <i />
@@ -94,12 +97,52 @@ function scoreLabel(test: TestRow) {
   return null;
 }
 
+// ---------- The paper opens into the test ----------
+// The card's sheet of paper and the Test page's paper share one view-transition name for the
+// length of the navigation, so the sheet moves and grows into place (and shrinks back on Back).
+
+function namePaper(id: string): HTMLElement | null {
+  const box = document.querySelector<HTMLElement>(`[data-paper="${CSS.escape(id)}"]`);
+  // A test card marks its art box; the sheet itself is the first thing inside it.
+  const el = (box?.matches(".es-test__art") ? box.firstElementChild : box) as HTMLElement | null;
+  if (el) el.style.viewTransitionName = "test-paper";
+  return el;
+}
+
+/** onClick for a link to a test: plain clicks open with the paper transition. */
+export function usePaperOpen(testId: string) {
+  const navigate = useNavigate();
+  return (e: MouseEvent<HTMLAnchorElement>) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    const card = namePaper(testId);
+    viewTransition("paper", async () => {
+      if (card) card.style.viewTransitionName = "";
+      flushSync(() => navigate(`/test/${testId}`));
+      await until(() => !!document.querySelector(".pages__art"), 800);
+    });
+  };
+}
+
+/** Back from a test: the paper shrinks back into the card or row it came from. */
+export function paperBack(navigate: NavigateFunction, testId: string) {
+  const go = () => (window.history.length > 1 ? navigate(-1) : navigate("/"));
+  viewTransition("paper-back", async () => {
+    go();
+    await until(() => !document.querySelector(".pages__art"), 800);
+    await until(() => !!document.querySelector(`[data-paper="${CSS.escape(testId)}"]`), 400);
+    const el = namePaper(testId);
+    if (el) setTimeout(() => (el.style.viewTransitionName = ""), 600);
+  });
+}
+
 export function TestCard({ test, cls }: { test: TestRow; cls?: ClassRow }) {
+  const open = usePaperOpen(test.id);
   const reading = scoreLabel(test);
   const aria = [test.title, test.teacher, test.best_percent != null ? `best ${Math.round(test.best_percent)}%` : "not taken"].filter(Boolean).join(", ");
   return (
-    <Link className="es-card es-test es-press" to={`/test/${test.id}`} aria-label={aria}>
-      <div className="es-test__art">
+    <Link className="es-card es-test es-press" to={`/test/${test.id}`} aria-label={aria} onClick={open}>
+      <div className="es-test__art" data-paper={test.id}>
         <TestPaper test={test} cls={cls} />
       </div>
       <div className="es-test__row">
@@ -124,9 +167,10 @@ export function TestCard({ test, cls }: { test: TestRow; cls?: ClassRow }) {
 }
 
 export function TestRowLink({ test, cls, meta, right }: { test: TestRow; cls?: ClassRow; meta?: React.ReactNode; right?: React.ReactNode }) {
+  const open = usePaperOpen(test.id);
   return (
-    <Link className="testrow" to={`/test/${test.id}`}>
-      <MiniPaper color={cls?.color ?? "cobalt"} />
+    <Link className="testrow" to={`/test/${test.id}`} onClick={open}>
+      <MiniPaper color={cls?.color ?? "cobalt"} id={test.id} />
       <span className="testrow__body">
         <span className="testrow__name">{test.title || "Untitled test"}</span>
         <span className="testrow__meta">{meta ?? <span className="es-mono">{testMeta(test)}</span>}</span>

@@ -24,7 +24,7 @@ export function Shelf() {
   const sub = !tests.data || !classes.data ? "" : nTests === 0 ? "Nothing filed yet" : `${plural(nTests, "test")} in ${plural(nClasses, "class", "classes")}`;
   return (
     <div>
-      <ShelfHeader name={profile.data?.first_name ?? ""} sub={sub}>
+      <ShelfHeader name={profile.data?.first_name ?? ""} sub={sub} classes={classes.data}>
         <button type="button" className="es-search es-search--on-header" onClick={() => setSearching(true)} style={{ width: "100%", border: 0, cursor: "text", textAlign: "left" }}>
           <Icon name="search" />
           <span className="es-search__text">

@@ -1,8 +1,11 @@
-import type { ReactNode } from "react";
+import { Fragment, useLayoutEffect, useRef, type ReactNode } from "react";
+import type { ClassRow } from "../data/queries";
+import { animate, EASE_OUT, takeShelfIntro } from "../lib/motion";
 import { useNavigate } from "react-router-dom";
 import spines from "../assets/shelf-spines.svg";
 import type { IconName } from "./Icon";
 import { IconButton } from "./kit";
+import { HeaderArt } from "./ShelfArt";
 
 type Action = { icon: IconName; label: string; onClick?: () => void };
 
@@ -15,7 +18,9 @@ export function Header({
   sub,
   extra,
   heroLeft,
+  onBack,
 }: {
+  onBack?: () => void;
   title: string;
   left?: "back" | Action | null;
   right?: Action;
@@ -25,7 +30,7 @@ export function Header({
   heroLeft?: boolean;
 }) {
   const navigate = useNavigate();
-  const back = () => (window.history.length > 1 ? navigate(-1) : navigate("/"));
+  const back = onBack ?? (() => (window.history.length > 1 ? navigate(-1) : navigate("/")));
   return (
     <div className="hdr-wrap">
       <header className="es-header">
@@ -49,18 +54,38 @@ export function Header({
   );
 }
 
-/** The Shelf tab's header: whose shelf this is and what is on it, over the spines illustration. */
-export function ShelfHeader({ name, sub, children }: { name: string; sub: string; children?: ReactNode }) {
+/** The Shelf tab's header: whose shelf this is and what is on it, over the student's own books. */
+export function ShelfHeader({ name, sub, classes, children }: { name: string; sub: string; classes?: ClassRow[]; children?: ReactNode }) {
+  const greeting = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    if (!takeShelfIntro()) return;
+    greeting.current?.querySelectorAll("span").forEach((w, i) =>
+      animate(w, [{ opacity: 0, filter: "blur(6px)", transform: "translateY(6px)" }, { opacity: 1, filter: "blur(0)", transform: "none" }], {
+        duration: 440,
+        delay: 300 + i * 70,
+        easing: EASE_OUT,
+        fill: "backwards",
+      }),
+    );
+  }, []);
+  const words = (name ? `${name}'s shelf` : "Your shelf").split(" ");
   return (
-    <div className="hdr-wrap">
+    <div className="hdr-wrap shelf-hdr">
       <header className="es-header">
-        <img className="es-header__bg" src={spines} alt="" />
+        <HeaderArt classes={classes} />
         <div className="es-header__bar">
           <span />
           <p className="es-header__brand">Exam Shelf</p>
           <span />
         </div>
-        <h1 className="es-header__greeting">{name ? `${name}'s shelf` : "Your shelf"}</h1>
+        <h1 className="es-header__greeting" ref={greeting}>
+          {words.map((w, i) => (
+            <Fragment key={i}>
+              {i > 0 && " "}
+              <span style={{ display: "inline-block" }}>{w}</span>
+            </Fragment>
+          ))}
+        </h1>
         <p className="es-header__sub">{sub || "\u00a0"}</p>
         {children}
       </header>

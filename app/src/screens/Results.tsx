@@ -1,9 +1,12 @@
 // Screen 09: the score, topics weakest first, this class so far. On a laptop the review sits beside it.
+import { useLayoutEffect, useRef } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { qk, useAttemptBundle, useAttempts, useClasses, useLiveRow, useSets, type AttemptBundle } from "../data/queries";
 import { pct, plural } from "../lib/format";
 import { Header } from "../ui/Header";
 import { Button, EmptyState, Kv, Placeholder, Section, TopicRow } from "../ui/kit";
+import { fillMeters } from "../lib/motion";
+import { RollingScore } from "../ui/marks";
 import { Dock } from "../ui/Shell";
 import { fmtPts } from "./Practice";
 import { ReviewPanel } from "./Review";
@@ -29,6 +32,13 @@ export function Results() {
   const attempts = useAttempts();
   const sets = useSets();
   const classes = useClasses();
+  const topicsRef = useRef<HTMLDivElement>(null);
+  const filled = useRef(false);
+  useLayoutEffect(() => {
+    if (filled.current || !topicsRef.current || status !== "graded") return;
+    filled.current = true;
+    fillMeters(topicsRef.current);
+  });
 
   if (bundle.isPending) {
     return (
@@ -76,7 +86,7 @@ export function Results() {
     </div>
   ) : (
     <div className="score-line" aria-label={`${Math.round(Number(a.percent))} percent, ${fmtPts(a.points ?? 0)} of ${fmtPts(a.max_points ?? 0)}`}>
-      <b>{pct(a.percent)}</b>
+      <b>{a.percent == null ? pct(a.percent) : <RollingScore percent={Number(a.percent)} />}</b>
       <span>{fmtPts(a.points ?? 0)} of {fmtPts(a.max_points ?? 0)}</span>
     </div>
   );
@@ -104,7 +114,7 @@ export function Results() {
             <>
               <Section title="By topic" sub="Weakest first" />
               <div className="es-pad">
-                <div className="es-list__card">
+                <div className="es-list__card" ref={topicsRef}>
                   {topics.map((t, i) => <TopicRow key={t.name} name={t.name} got={t.got} of={t.of} lead={i === 0 && t.got < t.of} />)}
                 </div>
               </div>
