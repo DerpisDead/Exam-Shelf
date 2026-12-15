@@ -10,7 +10,7 @@ import type { ClassRow, SetRow, TestRow } from "./data/queries";
 
 describe("format", () => {
   it("reads plain dates as calendar days", () => {
-    expect(metaDate("2026-10-04")).toBe("OCT 04");
+    expect(metaDate("2026-10-04")).toBe("Oct 4");
     expect(longDate("2026-10-14")).toBe("Oct 14, 2026");
     expect(shortDate("2026-09-22")).toBe("Sep 22");
     expect(metaDate(null)).toBe("");

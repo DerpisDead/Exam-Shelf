@@ -87,7 +87,7 @@ export function Practice() {
           <ListCard>
             {inProgress.slice(1).map((a) => {
               const s = setById.get(a.set_id)!;
-              return <SetLink key={a.id} to={`/take/${a.id}`} color={colorOf(s)} name={s.title} meta={`Q ${pad2(a.current_q)} / ${s.length}${a.time_left_seconds != null ? ` · ${clock(a.time_left_seconds)} LEFT` : ""}`} />;
+              return <SetLink key={a.id} to={`/take/${a.id}`} color={colorOf(s)} name={s.title} meta={`Q ${pad2(a.current_q)} / ${s.length}${a.time_left_seconds != null ? ` · ${clock(a.time_left_seconds)} left` : ""}`} />;
             })}
           </ListCard>
         </>
@@ -108,7 +108,7 @@ export function Practice() {
               to={`/practice/writing/${s.id}`}
               color={colorOf(s)}
               name={s.title}
-              meta={writing ? `WRITING · ${p.written ?? 0} / ${p.total ?? s.length}` : `${s.length} Q · ${s.time_limit_minutes ? `${s.time_limit_minutes} MIN` : "NO TIMER"}`}
+              meta={writing ? `Writing · ${p.written ?? 0} / ${p.total ?? s.length}` : `${s.length} Q · ${s.time_limit_minutes ? `${s.time_limit_minutes} min` : "no timer"}`}
             />
           );
         })}

@@ -3,11 +3,11 @@ from kit import *
 from screens_a import SP, TAB_SPACE, ul, ol, copy, set_row, chev, sc, kv
 
 TESTS["us4"] = dict(cls="US", name="Period 4 test: The early republic", short="APUSH · Period 4", teacher="Ms. Brennan",
-                    meta="32 Q · DEC 04", year="2026", score=None,
+                    meta="32 Q · Dec 4", year="2026", score=None,
                     q1="1. The main purpose of the Monroe Doctrine was to", opts=["A", "B", "C", "D"],
                     q2="2. Explain one cause of the Panic of 1819.")
 TESTS["pc4v"] = dict(cls="PC", name="Ch 4 test: Rational functions", short="Precalc · Ch 4 test", teacher="Mr. Haas",
-                     meta="18 Q · DEC 01", year="2026", score=None,
+                     meta="18 Q · Dec 1", year="2026", score=None,
                      q1="1. Find the vertical asymptotes of f(x) = (x + 2) / (x² − 9).", opts=["A", "B", "C", "D"],
                      q2="2. Sketch r(x) = 1 / (x − 1) + 2 and label its asymptotes.")
 
@@ -22,19 +22,19 @@ opt = lambda k, t, on=False: f'<button class="es-option" role="radio" aria-check
 nav_btns = '<div style="display:flex;gap:var(--space-3)"><button class="es-btn es-btn--quiet" style="flex:1">Back</button><button class="es-btn" style="flex:2">Next question</button></div>'
 
 take_1 = phone(f'''<div class="take">{take_top()}
-<div class="es-q"><span class="es-q__count">Q 07 / 24 · AP CHEMISTRY</span><p class="es-q__stem">How many grams of O₂ are needed to completely burn 12.0 g of CH₄?</p>
+<div class="es-q"><span class="es-q__count">Q 07 / 24 · AP Chemistry</span><p class="es-q__stem">How many grams of O₂ are needed to completely burn 12.0 g of CH₄?</p>
 <div class="es-options" role="radiogroup" aria-label="Answer choices">{opt("A", "24.0 g")}{opt("B", "48.0 g", True)}{opt("C", "64.0 g")}{opt("D", "96.0 g")}</div></div>
 {nav_btns}</div>''', on_header=False)
 
 take_2 = phone(f'''<div class="take">{take_top("22:41", 75)}
-<div class="es-q"><span class="es-q__count">Q 18 / 24 · SHORT ANSWER · 2 POINTS</span><p class="es-q__stem">Balance the equation, then give the mole ratio of Al to Al₂O₃.<br><span class="eq">__Al + __O₂ → __Al₂O₃</span></p>
+<div class="es-q"><span class="es-q__count">Q 18 / 24 · short answer · 2 points</span><p class="es-q__stem">Balance the equation, then give the mole ratio of Al to Al₂O₃.<br><span class="eq">__Al + __O₂ → __Al₂O₃</span></p>
 <div class="answer-box" data-focus>4Al + 3O₂ → 2Al₂O₃. The ratio of Al to Al₂O₃ is 4 : 2, so 2 : 1<span class="caret"></span></div>
 <div class="tools" aria-label="Insert symbol">{"".join(f'<button class="es-chip" aria-label="Insert {s}">{s}</button>' for s in ["₂", "₃", "→", "⇌", "°", "×10ⁿ"])}</div>
 <p class="fine">Graded against the answer key when you submit. Spelling and spacing don't count.</p></div>
 {nav_btns}</div>''', on_header=False)
 
 grid = "".join(f'<span data-s="{"open" if n in (5, 16, 22) else "done"}">{n}</span>' for n in range(1, 25))
-take_3 = phone(f'''<div class="take">{take_top("04:12", 100)}<div class="es-q"><span class="es-q__count">Q 24 / 24 · AP CHEMISTRY</span><p class="es-q__stem">A reaction should make 18.0 g of H₂O but makes 15.3 g. What is the percent yield?</p></div></div>''', on_header=False,
+take_3 = phone(f'''<div class="take">{take_top("04:12", 100)}<div class="es-q"><span class="es-q__count">Q 24 / 24 · AP Chemistry</span><p class="es-q__stem">A reaction should make 18.0 g of H₂O but makes 15.3 g. What is the percent yield?</p></div></div>''', on_header=False,
                  overlay=sheet("Ready to submit?", f'''
 <div class="es-sheet__section"><div class="qgrid" aria-label="Questions">{grid}</div>
 <div class="legend"><span><i></i>Answered</span><span><i class="open"></i>Blank</span></div></div>
@@ -65,7 +65,7 @@ S08 = dict(
             "<b>Long options</b> wrap; the letter key stays centred. Maximum five options (design-system rule).",
             "<b>Offline</b>: answering keeps working; Submit waits with “You're offline. We'll grade it as soon as you reconnect.”",
             "<b>All answered</b>: the review sheet's caption reads “All 24 answered.” and the quiet button becomes <b>Check answers</b>."])),
-        ("Copy", copy([("Counter", "Q 07 / 24 · AP CHEMISTRY"), ("Buttons", "Back · Next question · Review and submit"), ("Sheet", "Ready to submit? · Submit answers"), ("Blank warning", "3 questions are blank: 5, 16 and 22. Blank answers count as wrong.")])),
+        ("Copy", copy([("Counter", "Q 07 / 24 · AP Chemistry"), ("Buttons", "Back · Next question · Review and submit"), ("Sheet", "Ready to submit? · Submit answers"), ("Blank warning", "3 questions are blank: 5, 16 and 22. Blank answers count as wrong.")])),
         ("Accessibility", ul([
             "Options are a radio group; arrow keys move between them and Space selects. Number keys 1–5 and letters A–E also select on laptop.",
             "The timer is announced at 10 and 5 minutes and at 1 minute, not every second.",
@@ -80,10 +80,11 @@ S08 = dict(
 )
 
 # ---------------------------------------------------------------- 09 Results and review
-topic = lambda name, got, of: f'<div class="topic"><span class="topic__name">{name}</span><span class="topic__val">{got} / {of}</span><div class="meter" role="img" aria-label="{got} of {of}"><i style="width:{round(got / of * 100)}%"></i></div></div>'
+# The first (weakest) topic leads: the only full-ink bar in the list.
+topic = lambda name, got, of, lead=False: f'<div class="topic"{" data-lead" if lead else ""}><span class="topic__name">{name}</span><span class="topic__val">{got} / {of}</span><div class="meter" role="img" aria-label="{got} of {of}"><i style="width:{round(got / of * 100)}%"></i></div></div>'
 res_1 = phone(f'''{header("Results", left=("x", "Close"), extra='<div class="score-line"><b>79%</b><span>19 of 24</span></div><p class="es-header__sub" style="text-align:center;margin-top:var(--space-2)">Unit 4: Stoichiometry, set 3 · 38 min</p>')}
 <div class="sp-6"></div>{section("By topic", "Weakest first")}
-<div class="es-pad"><div class="es-list__card">{topic("Limiting reagent", 4, 7)}{topic("Balancing equations", 3, 4)}{topic("Percent yield", 4, 5)}{topic("Mole ratios", 8, 8)}</div></div>
+<div class="es-pad"><div class="es-list__card">{topic("Limiting reagent", 4, 7, lead=True)}{topic("Balancing equations", 3, 4)}{topic("Percent yield", 4, 5)}{topic("Mole ratios", 8, 8)}</div></div>
 {SP}{section("Unit 4 so far")}
 {card_list([kv("This set", "79%"), kv("Your best on Unit 4", "88%"), kv("Average, 3 sets", "84%")])}
 <div style="height:110px"></div>''', dock='<div class="dock"><button class="es-btn es-btn--quiet">Practice misses</button><button class="es-btn">Review answers</button></div>', tall=True)
@@ -92,7 +93,7 @@ graded = lambda k, t, r, v="": f'<div class="es-option" data-result="{r}"><span 
 res_2 = phone(f'''<div class="take"><div style="height:8px"></div>
 <div class="qnav"><button class="es-icon-btn es-icon-btn--ghost" aria-label="Back to results">{ic("x")}</button><span class="es-mono">Q 04 / 24</span><span style="width:44px"></span></div>
 <div class="chips" style="padding:0">{"".join(f'<button class="es-chip" aria-pressed="{p}">{l}</button>' for l, p in [("All 24", "false"), ("Missed 5", "true"), ("Short answer", "false")])}</div>
-<div class="es-q"><span class="es-q__count">LIMITING REAGENT</span><p class="es-q__stem">Which is the limiting reagent when 5.0 g of H₂ reacts with 32.0 g of O₂?</p>
+<div class="es-q"><span class="es-q__count">Limiting reagent</span><p class="es-q__stem">Which is the limiting reagent when 5.0 g of H₂ reacts with 32.0 g of O₂?</p>
 <div class="es-options" data-graded>{graded("A", "H₂", "wrong", f'<span class="es-option__verdict">{ic("circle-x", 16)} Your answer</span>')}{graded("B", "O₂", "correct", f'<span class="es-option__verdict">{ic("circle-check", 16)} Correct</span>')}{graded("C", "H₂O", "dim")}{graded("D", "Neither, they react exactly", "dim")}</div></div>
 <div class="explain"><h3>Why it's O₂</h3><p>5.0 g of H₂ is 2.48 mol and needs 1.24 mol of O₂. You have only 1.00 mol of O₂, so O₂ runs out first.</p>
 <p class="source">{ic("file-text", 14)} Same idea as Q 9 on your Oct 14 test. <a class="es-link" href="#" style="padding:0;font-size:12px;color:var(--ink);text-decoration:underline;text-underline-offset:3px">View page</a></p></div>
@@ -101,7 +102,7 @@ res_2 = phone(f'''<div class="take"><div style="height:8px"></div>
 
 res_3 = phone(f'''<div class="take"><div style="height:8px"></div>
 <div class="qnav"><button class="es-icon-btn es-icon-btn--ghost" aria-label="Back to results">{ic("x")}</button><span class="es-mono">Q 18 / 24</span><span style="width:44px"></span></div>
-<div class="es-q"><span class="es-q__count">SHORT ANSWER · 2 POINTS</span><p class="es-q__stem">Balance the equation, then give the mole ratio of Al to Al₂O₃.<br><span class="eq">__Al + __O₂ → __Al₂O₃</span></p></div>
+<div class="es-q"><span class="es-q__count">Short answer · 2 points</span><p class="es-q__stem">Balance the equation, then give the mole ratio of Al to Al₂O₃.<br><span class="eq">__Al + __O₂ → __Al₂O₃</span></p></div>
 <div class="your-answer"><span class="es-sheet__label">Your answer</span><p style="margin:0;font:400 16px/24px var(--font-sans)">2Al + 3O₂ → Al₂O₃, ratio 2 : 1</p><span class="verdict verdict--part">{ic("circle-x", 16)} 1 of 2 points · Ratio right, equation not balanced</span></div>
 <div class="explain"><h3>Answer key</h3><p class="eq" style="font-weight:500">4Al + 3O₂ → 2Al₂O₃ · ratio 2 : 1</p><p>Your ratio is right. The equation isn't balanced: it has 6 O atoms on the left and 3 on the right. Doubling Al₂O₃ and then balancing Al gives 4Al.</p></div>
 <button class="es-link" style="align-self:flex-start;color:var(--ink);text-decoration:underline;text-underline-offset:3px">I think my answer is right</button>
@@ -143,7 +144,7 @@ S09 = dict(
 )
 
 # ---------------------------------------------------------------- 10 Practice history
-pts = [("SEP 15", 70), ("SEP 29", 76), ("OCT 10", 81), ("NOV 03", 74), ("NOV 17", 85), ("NOV 30", 88), ("DEC 14", 79)]
+pts = [("Sep 15", 70), ("Sep 29", 76), ("Oct 10", 81), ("Nov 3", 74), ("Nov 17", 85), ("Nov 30", 88), ("Dec 14", 79)]
 W, H, L, R, T, B = 311, 170, 30, 10, 14, 26
 xs = [L + i * (W - L - R) / (len(pts) - 1) for i in range(len(pts))]
 ys = [T + (100 - v) / 50 * (H - T - B) for _, v in pts]
@@ -158,12 +159,12 @@ hist_1 = phone(f'''{header("Practice history", sub="Every finished set, by class
 <div class="sp-5"></div>{chips([("AP Chemistry", True), "AP US History", "Precalculus", "English 11", "All classes"])}<div class="sp-5"></div>
 <div class="es-pad"><div class="es-card stack gap-3"><div><p class="card-h">7 sets since Sep 15</p><p class="card-sub">Best 88% on Nov 30. Latest 79%.</p></div>{chart}</div></div>
 {SP}{section("By topic", "Last 3 sets")}
-<div class="es-pad"><div class="es-list__card">{topic("Limiting reagent", 13, 21)}{topic("Balancing equations", 10, 12)}{topic("Percent yield", 13, 15)}{topic("Mole ratios", 23, 24)}</div></div>
+<div class="es-pad"><div class="es-list__card">{topic("Limiting reagent", 13, 21, lead=True)}{topic("Balancing equations", 10, 12)}{topic("Percent yield", 13, 15)}{topic("Mole ratios", 23, 24)}</div></div>
 {SP}{section("Sets", "Newest first")}
-{card_list([set_row("chem4", "Unit 4: Stoichiometry, set 3", '<span class="es-mono">DEC 14 · 19 / 24</span>', sc("79%")), set_row("chem4", "Unit 4: Stoichiometry, set 2", '<span class="es-mono">NOV 30 · 21 / 24</span>', sc("88%")), set_row("chem3", "Unit 3: The mole, set 2", '<span class="es-mono">NOV 17 · 17 / 20</span>', sc("85%"))])}
+{card_list([set_row("chem4", "Unit 4: Stoichiometry, set 3", '<span class="es-mono">Dec 14 · 19 / 24</span>', sc("79%")), set_row("chem4", "Unit 4: Stoichiometry, set 2", '<span class="es-mono">Nov 30 · 21 / 24</span>', sc("88%")), set_row("chem3", "Unit 3: The mole, set 2", '<span class="es-mono">Nov 17 · 17 / 20</span>', sc("85%"))])}
 <div style="height:40px"></div>''', tall=True)
 
-class_hist = lambda code, sets, last, avg: f'<button class="es-row">{disc(code)}<span class="testrow__body"><span class="es-row__label">{CLASSES[code]["name"]}</span><span class="testrow__meta"><span class="es-mono">{sets} SETS · LAST {last}</span></span></span><span class="testrow__score"><b>{avg}</b><span>average</span></span></button>'
+class_hist = lambda code, sets, last, avg: f'<button class="es-row">{disc(code)}<span class="testrow__body"><span class="es-row__label">{CLASSES[code]["name"]}</span><span class="testrow__meta"><span class="es-mono">{sets} sets · last {last}</span></span></span><span class="testrow__score"><b>{avg}</b><span>average</span></span></button>'
 hist_2 = phone(f'''{header("Practice history", sub="Every finished set, by class. Scores stay private unless you share them.")}
 <div class="sp-5"></div>{chips(["AP Chemistry", "AP US History", "Precalculus", "English 11", ("All classes", True)])}<div class="sp-5"></div>
 <div class="es-pad"><div class="es-list__card">{class_hist("CH", 7, "79%", "79%")}{class_hist("US", 3, "74%", "71%")}{class_hist("PC", 4, "100%", "92%")}{class_hist("EN", 2, "87%", "84%")}</div></div>
@@ -206,7 +207,7 @@ friends_1 = phone(f'''{header("Friends", left=("bell", "Activity, 2 new"), right
 <div class="sp-6"></div>{section("New for you", "From Priya, Jonah and Leo", "View all")}
 <div class="es-rail">{test_card("chem5v", "Priya")}{test_card("us4", "Jonah")}{test_card("pc4v", "Leo")}</div>
 {SP}{section("Study groups", None, "New group")}
-{card_list([group_row("Chem study group", "AP Chemistry · 6 members", "12 TESTS"), group_row("APUSH Thursday crew", "AP US History · 4 members", "7 TESTS")])}
+{card_list([group_row("Chem study group", "AP Chemistry · 6 members", "12 tests"), group_row("APUSH Thursday crew", "AP US History · 4 members", "7 tests")])}
 {SP}{section("Browse by class", "Everything shared in your groups")}
 {card_list([row("AP Chemistry", disc_code="CH", value="12"), row("AP US History", disc_code="US", value="7"), row("Precalculus", disc_code="PC", value="3")])}
 {TAB_SPACE}''', tab="Friends", dot=True, tall=True)
@@ -214,10 +215,10 @@ friends_1 = phone(f'''{header("Friends", left=("bell", "Activity, 2 new"), right
 act = lambda who, text, when, unread=False: f'<div class="act">{avatar(who)}<div style="flex:1"><p>{text}</p><time>{when}</time></div>{"<span class=unread aria-label=New></span>" if unread else ""}</div>'
 friends_2 = phone(f'''{header("Friends", left=("bell", "Activity"), right=("user-plus", "Invite a classmate"))}''', overlay=sheet("Activity", f'''
 <div class="sheet-list">
-{act("PS", "<b>Priya Shah</b> shared <b>Unit 5 test: Gases</b> with Chem study group.", "2 HOURS AGO", True)}
-{act("JK", "<b>Jonah Kim</b> shared <b>Period 4 test</b> with APUSH Thursday crew.", "5 HOURS AGO", True)}
-<div class="act"><span class="es-row__icon">{ic("notebook-pen", 18)}</span><div style="flex:1"><p>Your practice set <b>Period 3, set 1</b> is ready.</p><time>YESTERDAY</time></div></div>
-{act("LM", "<b>Leo Martins</b> joined Chem study group from your invite.", "DEC 12")}
+{act("PS", "<b>Priya Shah</b> shared <b>Unit 5 test: Gases</b> with Chem study group.", "2 hours ago", True)}
+{act("JK", "<b>Jonah Kim</b> shared <b>Period 4 test</b> with APUSH Thursday crew.", "5 hours ago", True)}
+<div class="act"><span class="es-row__icon">{ic("notebook-pen", 18)}</span><div style="flex:1"><p>Your practice set <b>Period 3, set 1</b> is ready.</p><time>Yesterday</time></div></div>
+{act("LM", "<b>Leo Martins</b> joined Chem study group from your invite.", "Dec 12")}
 </div>
 <button class="es-link" style="align-self:center">Notification settings</button>''', left=("x", "Close activity")))
 
@@ -262,10 +263,10 @@ S11 = dict(
 
 # ---------------------------------------------------------------- 12 Study group
 by = lambda who, meta: f'<span class="es-mono">{meta}</span><span>{who}</span>'
-group_1 = phone(f'''{header("Chem study group", right=("ellipsis", "Group options"), extra=f'<div class="hdr-meta">{disc("CH", "sm")}<span>6 MEMBERS · 12 TESTS</span></div>')}
+group_1 = phone(f'''{header("Chem study group", right=("ellipsis", "Group options"), extra=f'<div class="hdr-meta">{disc("CH", "sm")}<span>6 members · 12 tests</span></div>')}
 <div class="sp-5"></div>{chips([("All teachers", True), "Mr. Okafor", "Ms. Varga"])}<div class="sp-5"></div>
 {section("Group shelf", "Newest first", "View all")}
-{card_list([test_row("chem5v", meta=by("Priya", "30 Q · NOV 19")), test_row("chem4", meta=by("You", "24 Q · OCT 14")), test_row("chem3", meta=by("Jonah", "10 Q · SEP 22"))])}
+{card_list([test_row("chem5v", meta=by("Priya", "30 Q · Nov 19")), test_row("chem4", meta=by("You", "24 Q · Oct 14")), test_row("chem3", meta=by("Jonah", "10 Q · Sep 22"))])}
 {SP}{section("Members")}
 <div class="es-pad"><div class="es-list__card">{person("MR", "Maya Rodríguez (you)", "Shared 4 tests")}{person("PS", "Priya Shah", "Ms. Varga's section · shared 5 tests")}{person("JK", "Jonah Kim", "Shared 3 tests")}{person("LM", "Leo Martins", "Joined Dec 12")}</div></div>
 <div style="height:110px"></div>''', dock=dock("Share a test here", quiet_icon=("user-plus", "Invite to group")), tall=True)
@@ -273,7 +274,7 @@ group_1 = phone(f'''{header("Chem study group", right=("ellipsis", "Group option
 group_2 = phone(f'''{header("Chem study group", right=("ellipsis", "Group options"))}''', overlay=sheet("Invite to group", f'''
 <div class="es-sheet__section"><p class="caption" style="font-size:14px;line-height:20px;color:var(--ink)">Anyone with this link can join Chem study group and see its 12 tests.</p>
 <div class="pick">{ic("link", 18)}<span class="pick__label es-mono" style="font-size:14px">examshelf.app/g/4KQ7PD</span><button class="es-icon-btn es-icon-btn--ghost" aria-label="Copy link">{ic("copy", 18)}</button></div></div>
-<div class="es-sheet__section"><div class="es-sheet__grid"><div class="es-fieldbox"><span class="es-sheet__label">Link works until</span><span class="es-pillval">{ic("calendar", 16)}<span class="es-mono">15 JAN</span></span></div><div class="es-fieldbox"><span class="es-sheet__label">Who can invite</span><span class="es-pillval">{ic("users", 16)}<span>Any member</span></span></div></div></div>
+<div class="es-sheet__section"><div class="es-sheet__grid"><div class="es-fieldbox"><span class="es-sheet__label">Link works until</span><span class="es-pillval">{ic("calendar", 16)}<span class="es-mono">15 Jan</span></span></div><div class="es-fieldbox"><span class="es-sheet__label">Who can invite</span><span class="es-pillval">{ic("users", 16)}<span>Any member</span></span></div></div></div>
 <button class="es-btn es-btn--block">Send invite link</button>
 <button class="es-link" style="align-self:center">Turn off this link</button>'''))
 
@@ -308,7 +309,7 @@ S12 = dict(
             "<b>New group, no tests</b>: Group shelf shows “No tests yet. Share one of your AP Chemistry tests to start.” with the dock unchanged.",
             "<b>Link expired</b>: the arriving student sees “This invite expired. Ask Maya for a new link.”",
             "<b>Large group</b> (over 30): members collapse to the first 5 and “View all 34”."])),
-        ("Copy", copy([("Meta line", "6 MEMBERS · 12 TESTS"), ("Primary", "Share a test here"), ("Invite sheet", "Anyone with this link can join Chem study group and see its 12 tests."), ("Create", "Create group with 2 people")])),
+        ("Copy", copy([("Meta line", "6 members · 12 tests"), ("Primary", "Share a test here"), ("Invite sheet", "Anyone with this link can join Chem study group and see its 12 tests."), ("Create", "Create group with 2 people")])),
         ("Accessibility", ul(["The invite link is selectable text with a labelled Copy button that announces “Link copied”.", "Member rows read name then fact; the “(you)” marker is text."])),
         ("On a laptop", "<p>Group shelf on the left, members in a right-hand column; the dock's buttons move into the header.</p>"),
     ],
@@ -333,7 +334,7 @@ share_1 = phone(f'''{header("Test", right=("share-2", "Share this test"), hero="
 share_2 = phone(f'''<div style="padding:52px var(--space-5) var(--space-5)"><p class="wordmark">Exam Shelf</p></div>
 <div class="linkpage">
 <div class="from">{avatar("MR")}<div><p class="person__name">Maya Rodríguez shared a test</p><p class="person__meta">AP Chemistry · Mr. Okafor</p></div></div>
-<div class="es-card stack gap-4" style="align-items:center;text-align:center;padding:var(--space-6) var(--space-4)"><div class="es-practice__art">{paper("chem4")}</div><div><p class="card-h" style="font-size:20px;line-height:26px">Unit 4 test: Stoichiometry</p><p class="card-sub" style="font-family:var(--font-mono);letter-spacing:.02em;font-size:12px">24 Q · 3 PAGES · OCT 14, 2026</p></div></div>
+<div class="es-card stack gap-4" style="align-items:center;text-align:center;padding:var(--space-6) var(--space-4)"><div class="es-practice__art">{paper("chem4")}</div><div><p class="card-h" style="font-size:20px;line-height:26px">Unit 4 test: Stoichiometry</p><p class="card-sub" style="font-family:var(--font-mono);font-size:12px">24 Q · 3 pages · Oct 14, 2026</p></div></div>
 <p class="caption" style="font-size:14px;line-height:20px">Save it to your own shelf to see every page and make practice tests in Mr. Okafor's style.</p>
 </div>''', on_header=False, dock='<div class="dock dock--col"><button class="es-btn">Sign in to save it</button><p class="fine center">Free. You come back to this test after signing in.</p></div>')
 
@@ -379,7 +380,7 @@ S13 = dict(
 
 # ---------------------------------------------------------------- 14 Me and settings
 me_1 = phone(f'''<div class="es-pad" style="padding-top:52px;display:flex;flex-direction:column;gap:var(--space-5)">
-<div style="display:flex;align-items:center;gap:var(--space-4);padding:var(--space-2) 0"><div class="es-avatar" style="width:64px;height:64px;font-size:24px;box-shadow:none">MR<button class="es-avatar__edit" aria-label="Change photo" style="width:28px;height:28px">{ic("camera", 14)}</button></div><div><h1 class="card-title" style="margin:0;font:500 18px/24px var(--font-sans)">Maya Rodríguez</h1><p class="es-test__meta es-mono" style="margin:0">11TH GRADE · 4 CLASSES</p></div></div>
+<div style="display:flex;align-items:center;gap:var(--space-4);padding:var(--space-2) 0"><div class="es-avatar" style="width:64px;height:64px;font-size:24px;box-shadow:none">MR<button class="es-avatar__edit" aria-label="Change photo" style="width:28px;height:28px">{ic("camera", 14)}</button></div><div><h1 class="card-title" style="margin:0;font:500 18px/24px var(--font-sans)">Maya Rodríguez</h1><p class="es-test__meta es-mono" style="margin:0">11th grade · 4 classes</p></div></div>
 {card_list([row("My tests", icon="file-text", value="18"), row("Shared with me", icon="users", value="11"), row("Practice history", icon="trophy"), row("Classes", icon="bookmark", value="4"), row("Archived classes", icon="library-big", value="0")], label="Your shelf", pad=False)}
 {card_list([row("Chem study group", icon="users", value="6"), row("APUSH Thursday crew", icon="users", value="4")], label="Study groups", pad=False)}
 {card_list([row("Settings", icon="settings"), row("Log out", icon="log-out", chev=False, danger=True)], label="Account", pad=False)}
@@ -390,9 +391,9 @@ me_2 = phone(f'''{header("Settings")}
 <div class="sp-6"></div>
 <div class="es-pad stack gap-5">
 <div class="es-list"><span class="es-list__label">Appearance</span><div class="seg" role="group" aria-label="Theme"><button aria-pressed="false">Light</button><button aria-pressed="false">Dark</button><button aria-pressed="true">Match device</button></div></div>
-{card_list([kvrow("Length", "MATCH THE TEST"), kvrow("Timer", "MATCH THE TEST"), kvrow("Answer key opens", "AFTER SUBMIT")], label="Practice defaults", pad=False)}
-{card_list([kvrow("New tests are seen by", "ONLY ME"), kvrow("Hidden people", "0")], label="Sharing", pad=False)}
-{card_list([kvrow("New shares", "ON"), kvrow("Practice set ready", "ON"), kvrow("Study reminders", "OFF")], label="Notifications", pad=False)}
+{card_list([kvrow("Length", "Match the test"), kvrow("Timer", "Match the test"), kvrow("Answer key opens", "After submit")], label="Practice defaults", pad=False)}
+{card_list([kvrow("New tests are seen by", "Only me"), kvrow("Hidden people", "0")], label="Sharing", pad=False)}
+{card_list([kvrow("New shares", "ON"), kvrow("Practice set ready", "ON"), kvrow("Study reminders", "Off")], label="Notifications", pad=False)}
 {card_list([row("Download my shelf", icon="download"), row("Delete my account", icon="trash-2", chev=False, danger=True)], label="Your data", pad=False)}
 </div><div style="height:40px"></div>''', tall=True)
 
@@ -415,7 +416,7 @@ S14 = dict(
             "Download my shelf emails a link to a ZIP of page images, OCR text and practice sets with answer keys.",
             "Delete my account asks for the email code again and explains that shared tests disappear from groups."])),
         ("States", ul(["<b>Photo added</b>: the avatar shows it; initials return if removed.", "<b>No groups</b>: the Study groups block is one row, <b>Start a study group</b>.", "<b>Log out</b>: confirms only if uploads are still waiting (“2 pages haven't uploaded yet. Log out anyway?”)."])),
-        ("Copy", copy([("Profile line", "11TH GRADE · 4 CLASSES"), ("Danger rows", "Log out · Delete my account"), ("Theme", "Light · Dark · Match device"), ("Sharing default", "New tests are seen by · Only me")])),
+        ("Copy", copy([("Profile line", "11th grade · 4 classes"), ("Danger rows", "Log out · Delete my account"), ("Theme", "Light · Dark · Match device"), ("Sharing default", "New tests are seen by · Only me")])),
         ("Accessibility", ul(["The theme control is a group of pressed toggle buttons with a group label.", "Danger rows use colour plus their wording; they never rely on red alone."])),
         ("On a laptop", "<p>Me becomes a two-column page: profile and Your shelf on the left; Settings open in place on the right instead of pushing.</p>"),
     ],

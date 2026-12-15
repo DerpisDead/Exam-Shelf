@@ -98,7 +98,7 @@ input, textarea, select, button { font: inherit; color: inherit; }
 .pagegrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-4); }
 .pagegrid figure { margin: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .pagegrid img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 6px; background: #ffffff; box-shadow: var(--shadow-paper); }
-.pagegrid figcaption { display: flex; justify-content: space-between; align-items: center; font: 400 12px/16px var(--font-mono); letter-spacing: 0.04em; color: var(--on-header-muted); }
+.pagegrid figcaption { display: flex; justify-content: space-between; align-items: center; font: 400 12px/16px var(--font-mono); color: var(--on-header-muted); }
 .pagegrid .es-icon-btn { width: 36px; height: 36px; background: rgba(255, 255, 255, 0.12); color: var(--on-header); }
 .camera__empty { display: grid; place-items: center; height: 100%; text-align: center; padding: var(--space-6); color: var(--on-header-muted); font: 400 15px/22px var(--font-sans); }
 .camera__tray .cam-done:disabled { opacity: 0.38; }

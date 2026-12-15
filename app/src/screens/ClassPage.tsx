@@ -51,7 +51,7 @@ export function ClassPage() {
     const m = monthLabel(t.taken_on ?? t.created_at);
     groups.set(m, [...(groups.get(m) ?? []), t]);
   }
-  const meta = [cls.teacher, cls.period && `${cls.period} period`, plural(all.length, "test")].filter(Boolean).join(" · ").toUpperCase();
+  const meta = [cls.teacher, cls.period && `${cls.period} period`, plural(all.length, "test")].filter(Boolean).join(" · ");
 
   return (
     <div className="page--dock">

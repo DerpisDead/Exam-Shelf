@@ -31,7 +31,7 @@ function StepHead({ n, title, sub, onBack }: { n: number; title: string; sub: st
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", minHeight: 44 }}>
         {onBack ? <IconButton icon="arrow-left" label="Back" onClick={onBack} /> : <span style={{ width: 44 }} />}
         <span className="setup__step" aria-hidden="true">
-          STEP {n} OF 3
+          Step {n} of 3
         </span>
         <span style={{ width: 44 }} />
       </div>
@@ -72,7 +72,7 @@ function NameStep({ onDone }: { onDone: () => void }) {
   return (
     <div className="setup-page page--dock">
       <div className="setup">
-        <StepHead n={2} title="What should classmates call you?" sub="Your name shows only to people you share tests with." />
+        <StepHead n={2} title="What should classmates call you?" sub="Your name shows only to people you share tests with" />
         <div className="es-sheet__grid">
           <Field label="First name" id="first" invalid={!!error} help={error ?? undefined}>
             <input id="first" autoComplete="given-name" value={first} maxLength={40} onChange={(e) => { setFirst(e.target.value); setError(null); }} />
@@ -132,7 +132,7 @@ function ClassesStep({ onBack }: { onBack: () => void }) {
         <StepHead
           n={3}
           title="Which classes give you tests?"
-          sub="Each class gets a colour and a short code, so its tests are easy to spot on your shelf."
+          sub="Each class gets a colour and a short code, so its tests are easy to spot on your shelf"
           onBack={onBack}
         />
         <div className="es-card" style={{ padding: "var(--space-2)" }}>

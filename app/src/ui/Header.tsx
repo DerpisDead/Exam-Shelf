@@ -49,7 +49,8 @@ export function Header({
   );
 }
 
-export function GreetingHeader({ name, children }: { name: string; children?: ReactNode }) {
+/** The Shelf tab's header: whose shelf this is and what is on it, over the spines illustration. */
+export function ShelfHeader({ name, sub, children }: { name: string; sub: string; children?: ReactNode }) {
   return (
     <div className="hdr-wrap">
       <header className="es-header">
@@ -59,8 +60,8 @@ export function GreetingHeader({ name, children }: { name: string; children?: Re
           <p className="es-header__brand">Exam Shelf</p>
           <span />
         </div>
-        <h1 className="es-header__greeting">{name ? `Hello, ${name}` : "Hello"}</h1>
-        <p className="es-header__sub">Which test is next?</p>
+        <h1 className="es-header__greeting">{name ? `${name}'s shelf` : "Your shelf"}</h1>
+        <p className="es-header__sub">{sub || "\u00a0"}</p>
         {children}
       </header>
     </div>

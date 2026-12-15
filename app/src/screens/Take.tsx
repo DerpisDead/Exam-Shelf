@@ -205,7 +205,7 @@ function TakeInner({ b }: { b: AttemptBundle }) {
   }
 
   if (!q) return <Navigate to="/practice" replace />;
-  const counter = [`Q ${pad2(idx + 1)} / ${total}`, q.type === "short" ? "SHORT ANSWER" : (cls?.name ?? "").toUpperCase(), q.points > 1 ? `${q.points} POINTS` : ""].filter(Boolean).join(" · ");
+  const counter = [`Q ${pad2(idx + 1)} / ${total}`, q.type === "short" ? "Short answer" : (cls?.name ?? ""), q.points > 1 ? `${q.points} points` : ""].filter(Boolean).join(" · ");
   const pctDone = Math.round((answered / total) * 100);
   const last = idx === total - 1;
   const chosen = resp.get(q.id) ?? "";
@@ -235,7 +235,7 @@ function TakeInner({ b }: { b: AttemptBundle }) {
     <div className="take-page">
       <div className="take-layout">
         <aside className="take-side" aria-label="Jump to a question">
-          <p className="es-q__count">{answered} OF {total} ANSWERED</p>
+          <p className="es-q__count">{answered} of {total} answered</p>
           {grid}
         </aside>
         <div className="take">

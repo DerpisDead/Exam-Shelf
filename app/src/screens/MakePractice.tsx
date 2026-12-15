@@ -161,7 +161,7 @@ export function MakePractice() {
                   <MiniPaper color={cls?.color ?? "cobalt"} />
                   <span className="testrow__body">
                     <span className="testrow__name" style={{ WebkitLineClamp: 1 }}>{t.title}</span>
-                    <span className="testrow__meta"><span className="es-mono">{r ? "READING PAGES" : testMeta(t)}</span></span>
+                    <span className="testrow__meta"><span className="es-mono">{r ? "Reading pages" : testMeta(t)}</span></span>
                   </span>
                   <span className="check"><Icon name="check" size={16} /></span>
                 </button>
@@ -221,7 +221,7 @@ export function MakePractice() {
                 <span className="es-pillval" style={{ flex: 1, justifyContent: "space-between", paddingRight: "var(--space-1)" }}>
                   <span style={{ display: "inline-flex", gap: "var(--space-2)", alignItems: "center" }}>
                     <Icon name="timer" size={16} />
-                    <span className="es-mono" aria-live="polite">{time === null ? "OFF" : `${time} MIN`}</span>
+                    <span className="es-mono" aria-live="polite">{time === null ? "Off" : `${time} min`}</span>
                   </span>
                   <span style={{ display: "inline-flex" }}>
                     <button type="button" className="es-link" aria-label={time !== null && time <= 5 ? "Turn the time limit off" : "5 minutes less"} disabled={time === null} onClick={() => setMinutes(time !== null && time > 5 ? time - 5 : null)} style={{ padding: "0 var(--space-2)", font: "500 18px/1 var(--font-mono)" }}>−</button>

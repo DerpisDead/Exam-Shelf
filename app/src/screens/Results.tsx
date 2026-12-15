@@ -105,7 +105,7 @@ export function Results() {
               <Section title="By topic" sub="Weakest first" />
               <div className="es-pad">
                 <div className="es-list__card">
-                  {topics.map((t) => <TopicRow key={t.name} name={t.name} got={t.got} of={t.of} />)}
+                  {topics.map((t, i) => <TopicRow key={t.name} name={t.name} got={t.got} of={t.of} lead={i === 0 && t.got < t.of} />)}
                 </div>
               </div>
             </>

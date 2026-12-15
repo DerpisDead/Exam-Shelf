@@ -62,7 +62,7 @@ export function ReviewPanel({ b, embedded }: { b: AttemptBundle; embedded?: bool
         <Chip pressed={filter === "missed"} onClick={() => setFilter("missed")} disabled={!missed.length}>Missed {missed.length}</Chip>
         {shorts.length > 0 && <Chip pressed={filter === "short"} onClick={() => setFilter("short")}>Short answer</Chip>}
       </Chips>
-      {q ? <Graded key={q.id} b={b} q={q} /> : <p className="caption">Nothing to show here.</p>}
+      {q ? <Graded key={q.id} b={b} q={q} /> : <p className="caption">Nothing to show here</p>}
       {q && (
         <div className="take__nav">
           <Button quiet disabled={pos === 0} onClick={() => setPos(pos - 1)}>Back</Button>
@@ -83,7 +83,7 @@ function Graded({ b, q }: { b: AttemptBundle; q: QuestionRow }) {
   const key = b.keys.get(q.id);
   const response = (a?.response ?? "").trim();
   const opts = (Array.isArray(q.options) ? q.options : []) as string[];
-  const counter = q.type === "short" ? `SHORT ANSWER · ${q.points} ${q.points === 1 ? "POINT" : "POINTS"}` : (q.topic ?? "").toUpperCase();
+  const counter = q.type === "short" ? `Short answer · ${q.points} ${q.points === 1 ? "point" : "points"}` : (q.topic ?? "");
   const keyIdx = key ? KEYS.indexOf(key.answer.trim().toUpperCase()) : -1;
 
   return (

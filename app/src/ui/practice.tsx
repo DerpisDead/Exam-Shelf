@@ -36,7 +36,7 @@ export function PracticeCard({
   const cls = classes.find((c) => c.id === set.class_id);
   return (
     <article className="es-card es-practice">
-      <span className="es-chip es-chip--mono" aria-hidden="true">{chip ?? `${set.length} QUESTIONS`}</span>
+      <span className="es-chip es-chip--mono" aria-hidden="true">{chip ?? `${set.length} questions`}</span>
       <div className="es-practice__art">
         {src ? <TestPaper test={src} cls={cls} /> : <Paper color={cls?.color ?? "cobalt"} head={set.title} lines={[]} />}
       </div>

@@ -251,9 +251,10 @@ export function Meter({ got, of }: { got: number; of: number }) {
   );
 }
 
-export function TopicRow({ name, got, of }: { name: string; got: number; of: number }) {
+/** One topic's score. In a weakest-first list, `lead` marks the topic to drill: its bar is the only full-ink one. */
+export function TopicRow({ name, got, of, lead }: { name: string; got: number; of: number; lead?: boolean }) {
   return (
-    <div className="topic">
+    <div className="topic" data-lead={lead || undefined}>
       <span className="topic__name">{name}</span>
       <span className="topic__val">
         {got} / {of}

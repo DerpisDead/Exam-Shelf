@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 import { useAttempts, useClasses, useProfile, useSets, useTests, type ClassRow } from "../data/queries";
 import { metaDate, pad2, plural } from "../lib/format";
 import { supabase } from "../lib/supabase";
-import { GreetingHeader } from "../ui/Header";
+import { ShelfHeader } from "../ui/Header";
 import { Icon } from "../ui/Icon";
 import { Button, Chip, Chips, Disc, EmptyState, IconButton, ListCard, Placeholder, Row, Section, SectionLink } from "../ui/kit";
 import { MiniPaper, TestCard } from "../ui/paper";
@@ -14,11 +14,17 @@ import { EditClassSheet } from "./EditClass";
 
 export function Shelf() {
   const profile = useProfile();
+  const tests = useTests();
+  const classes = useClasses();
   const [searching, setSearching] = useState(false);
   if (searching) return <Search onDone={() => setSearching(false)} />;
+  // What is on the shelf, said plainly. Empty until both lists load, so the line never flickers.
+  const nTests = tests.data?.length ?? 0;
+  const nClasses = classes.data?.length ?? 0;
+  const sub = !tests.data || !classes.data ? "" : nTests === 0 ? "Nothing filed yet" : `${plural(nTests, "test")} in ${plural(nClasses, "class", "classes")}`;
   return (
     <div>
-      <GreetingHeader name={profile.data?.first_name ?? ""}>
+      <ShelfHeader name={profile.data?.first_name ?? ""} sub={sub}>
         <button type="button" className="es-search es-search--on-header" onClick={() => setSearching(true)} style={{ width: "100%", border: 0, cursor: "text", textAlign: "left" }}>
           <Icon name="search" />
           <span className="es-search__text">
@@ -29,7 +35,7 @@ export function Shelf() {
             <Icon name="sliders-horizontal" size={20} />
           </span>
         </button>
-      </GreetingHeader>
+      </ShelfHeader>
       <div className="sp-6" />
       <ShelfBody />
     </div>
@@ -200,8 +206,8 @@ function Search({ onDone }: { onDone: () => void }) {
         ) : (
           <>
             <div className="es-pad">
-              <p className="caption es-mono" style={{ letterSpacing: ".04em" }}>
-                {plural(results.data.length, "RESULT", "RESULTS")} · TITLES AND QUESTIONS
+              <p className="caption es-mono">
+                {plural(results.data.length, "result")} · titles and questions
               </p>
             </div>
             <div className="sp-3" />
@@ -219,7 +225,7 @@ function Search({ onDone }: { onDone: () => void }) {
                           <Snippet html={r.snippet} />
                         </span>
                         <span className="result__where" style={{ display: "block" }}>
-                          {[r.teacher?.toUpperCase(), metaDate(r.taken_on)].filter(Boolean).join(" · ")}
+                          {[r.teacher, metaDate(r.taken_on)].filter(Boolean).join(" · ")}
                         </span>
                       </span>
                     </Link>

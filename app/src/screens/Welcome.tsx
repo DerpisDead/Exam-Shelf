@@ -48,7 +48,7 @@ function EmailStep({ email, setEmail, onSent }: { email: string; setEmail: (v: s
         <img src={spines} alt="" />
         <div className="welcome__brand">
           <p className="wordmark">Exam Shelf</p>
-          <p className="welcome__line">Every test you get back, in one place.</p>
+          <p className="welcome__line">Every test you get back, in one place</p>
         </div>
       </div>
       <div className="welcome__body">
@@ -143,7 +143,7 @@ function CodeStep({ email, onBack }: { email: string; onBack: () => void }) {
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <IconButton icon="arrow-left" label="Back" onClick={onBack} />
           <span className="setup__step" aria-hidden="true">
-            STEP 1 OF 3
+            Step 1 of 3
           </span>
           <span style={{ width: 44 }} />
         </div>

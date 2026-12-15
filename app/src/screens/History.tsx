@@ -91,7 +91,7 @@ function AllClasses({ graded, setById }: { graded: AttemptRow[]; setById: Map<st
             <Disc code={c.code} color={c.color} />
             <span className="testrow__body">
               <span className="es-row__label">{c.name}</span>
-              <span className="testrow__meta"><span className="es-mono">{plural(n, "SET", "SETS")} · LAST {pct(last)}</span></span>
+              <span className="testrow__meta"><span className="es-mono">{plural(n, "set")} · last {pct(last)}</span></span>
             </span>
             <span className="testrow__score"><b>{pct(avg)}</b><span>average</span></span>
           </button>
@@ -160,9 +160,9 @@ function OneClass({ classId, color, points, tallies }: { classId: string; color:
             <Section title="By topic" sub={points.length >= 3 ? "Last 3 sets" : `Last ${plural(points.length, "set")}`} />
             <div className="es-pad">
               <div className="es-list__card">
-                {topics.map((t) => (
+                {topics.map((t, i) => (
                   <Link key={t.name} to={`/practice/new?class=${classId}&topic=${encodeURIComponent(t.name)}`} className="topic-link" aria-label={`${t.name}, ${t.got} of ${t.of}. Practice this topic`}>
-                    <TopicRow name={t.name} got={t.got} of={t.of} />
+                    <TopicRow name={t.name} got={t.got} of={t.of} lead={i === 0 && t.got < t.of} />
                   </Link>
                 ))}
               </div>

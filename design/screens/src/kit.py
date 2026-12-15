@@ -17,35 +17,35 @@ CLASSES = {
 
 TESTS = {
     "chem4": dict(cls="CH", name="Unit 4 test: Stoichiometry", short="AP Chem · Unit 4 test", teacher="Mr. Okafor",
-                  meta="24 Q · OCT 14", year="2026", score="88%",
+                  meta="24 Q · Oct 14", year="2026", score="88%",
                   q1="1. How many grams of O₂ are needed to burn 12.0 g of CH₄?", opts=["A 24.0", "B 48.0", "C 64.0", "D 96.0"],
                   q2="2. Balance: __Fe + __O₂ → __Fe₂O₃. Show the mole ratio you used."),
     "chem3": dict(cls="CH", name="Unit 3 quiz: The mole", short="AP Chem · Unit 3 quiz", teacher="Mr. Okafor",
-                  meta="10 Q · SEP 22", year="2026", score="92%",
+                  meta="10 Q · Sep 22", year="2026", score="92%",
                   q1="1. How many molecules are in 0.250 mol of H₂O?", opts=["A", "B", "C", "D"],
                   q2="2. Find the molar mass of Ca(NO₃)₂."),
     "chem2": dict(cls="CH", name="Unit 2 test: Atoms and the periodic table", short="AP Chem · Unit 2 test", teacher="Mr. Okafor",
-                  meta="20 Q · SEP 08", year="2026", score="79%",
+                  meta="20 Q · Sep 8", year="2026", score="79%",
                   q1="1. Which element has the largest first ionization energy?", opts=["A Na", "B Mg", "C Cl", "D Ar"],
                   q2="2. Write the electron configuration of Fe³⁺."),
     "chem1": dict(cls="CH", name="Unit 1 quiz: Measurement", short="AP Chem · Unit 1 quiz", teacher="Mr. Okafor",
-                  meta="12 Q · AUG 27", year="2026", score=None,
+                  meta="12 Q · Aug 27", year="2026", score=None,
                   q1="1. Report 0.004560 g with the correct significant figures.", opts=["A", "B", "C", "D"],
                   q2="2. Convert 2.5 L to mL."),
     "chem5v": dict(cls="CH", name="Unit 5 test: Gases", short="AP Chem · Unit 5 test", teacher="Ms. Varga",
-                   meta="30 Q · NOV 19", year="2026", score=None,
+                   meta="30 Q · Nov 19", year="2026", score=None,
                    q1="1. A gas at 2.00 atm fills 4.00 L. What volume at 1.00 atm, same T?", opts=["A 2.00 L", "B 4.00 L", "C 8.00 L", "D 16.0 L"],
                    q2="2. Explain why real gases deviate from ideal behavior at high pressure."),
     "pc3": dict(cls="PC", name="Ch 3 quiz: Polynomial functions", short="Precalc · Ch 3 quiz", teacher="Mrs. Lin",
-                meta="12 Q · NOV 06", year="2026", score="100%",
+                meta="12 Q · Nov 6", year="2026", score="100%",
                 q1="1. Find all zeros of f(x) = x³ − 4x² − 7x + 10.", opts=["A", "B", "C", "D"],
                 q2="2. Sketch g(x) = 2·sin(x − π/4) on [0, 2π]."),
     "us3": dict(cls="US", name="Period 3 test: Revolution to Republic", short="APUSH · Period 3", teacher="Ms. Brennan",
-                meta="35 Q · OCT 30", year="2026", score="74%",
+                meta="35 Q · Oct 30", year="2026", score="74%",
                 q1="1. The Articles of Confederation were weak mainly because they", opts=["A", "B", "C", "D"],
                 q2="2. Use Federalist No. 10 to explain one argument for a large republic."),
     "en1": dict(cls="EN", name="The Great Gatsby, ch. 1–3 quiz", short="English 11 · Gatsby quiz", teacher="Mr. Adeyemi",
-                meta="15 Q · SEP 25", year="2026", score="81%",
+                meta="15 Q · Sep 25", year="2026", score="81%",
                 q1="1. What does Nick notice first about the Buchanans' house?", opts=["A", "B", "C", "D"],
                 q2="2. What does the green light suggest at the end of chapter 1?"),
 }
@@ -72,11 +72,14 @@ def statusbar(on_header=True):
     return f'<div class="es-statusbar"{style}><span class="es-mono" style="font-weight:500">15:40</span><span></span></div>'
 
 
-def header_greeting(name="Maya"):
+def header_greeting(name="Maya", sub=None):
+    # Whose shelf it is and what is on it. The default line counts the sample classes above.
+    if sub is None:
+        sub = f'{sum(c["tests"] for c in CLASSES.values())} tests in {len(CLASSES)} classes'
     return f'''<div class="hdr-wrap"><header class="es-header">
 <img class="es-header__bg" src="{SPINES}" alt="">
 <div class="es-header__bar"><button class="es-icon-btn es-icon-btn--ghost" aria-label="Activity, 2 new">{ic("bell")}</button><p class="es-header__brand">Exam Shelf</p><span></span></div>
-<h1 class="es-header__greeting">Hello, {name}</h1><p class="es-header__sub">Which test is next?</p>
+<h1 class="es-header__greeting">{name}'s shelf</h1><p class="es-header__sub">{sub}</p>
 <label class="es-search es-search--on-header">{ic("search")}<span class="es-search__text"><input placeholder="Search your shelf" aria-label="Search your shelf"><span class="es-search__hint">Any class · Any year</span></span><button class="es-icon-btn" aria-label="Filters">{ic("sliders-horizontal", 20)}</button></label>
 </header></div>'''
 

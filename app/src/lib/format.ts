@@ -1,5 +1,5 @@
-// Small formatting helpers shared by every screen. Dates follow the specs: mono caps in meta lines
-// ("OCT 14"), sentence case in prose ("Oct 14, 2026").
+// Small formatting helpers shared by every screen. Dates are sentence case everywhere: "Oct 14" in
+// mono meta lines, "Oct 14, 2026" in prose.
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -13,11 +13,11 @@ function parse(d: string | Date): Date {
   return new Date(d);
 }
 
-/** "OCT 14" */
+/** "Oct 14", for mono meta lines */
 export function metaDate(d: string | Date | null | undefined): string {
   if (!d) return "";
   const x = parse(d);
-  return `${MONTHS[x.getMonth()].toUpperCase()} ${String(x.getDate()).padStart(2, "0")}`;
+  return `${MONTHS[x.getMonth()]} ${x.getDate()}`;
 }
 
 /** "Oct 14, 2026" */

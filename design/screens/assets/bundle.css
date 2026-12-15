@@ -50,11 +50,11 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .es-chip .es-icon { width: 14px; height: 14px; }
 button.es-chip { appearance: none; cursor: pointer; margin: 0; }
 .es-chip[aria-pressed="true"] { background: var(--action); border-color: var(--action); color: var(--on-action); }
-.es-chip--mono { font-family: var(--font-mono); font-weight: 400; letter-spacing: 0.02em; }
+.es-chip--mono { font-family: var(--font-mono); font-weight: 400; }
 
 /* ---------- SubjectDisc ---------- */
 .es-disc { width: var(--size-disc); height: var(--size-disc); border-radius: 50%; flex: none; display: inline-grid; place-items: center;
-  font: 500 11px/1 var(--font-mono); letter-spacing: 0.02em; }
+  font: 500 11px/1 var(--font-mono); }
 .es-disc--sm { width: 24px; height: 24px; font-size: 9px; }
 .es-disc--lg { width: 44px; height: 44px; font-size: 14px; }
 .es-disc--cobalt { background: var(--subject-cobalt); color: var(--on-subject-cobalt); }
@@ -72,7 +72,7 @@ button.es-chip { appearance: none; cursor: pointer; margin: 0; }
 .es-header__bar { display: grid; grid-template-columns: var(--size-icon-button) 1fr var(--size-icon-button); align-items: center; min-height: var(--size-icon-button); }
 .es-header__title { margin: 0; text-align: center; font: 400 24px/30px var(--font-sans); }
 .es-header__brand { margin: 0; text-align: center; font: 600 20px/26px var(--font-sans); letter-spacing: 0.01em; }
-.es-header__greeting { margin: var(--space-4) 0 0; font: 300 32px/38px var(--font-sans); letter-spacing: -0.01em; }
+.es-header__greeting { margin: var(--space-4) 0 0; font: 400 32px/38px var(--font-sans); letter-spacing: -0.01em; }
 .es-header__sub { margin: var(--space-1) 0 0; font: 400 13px/18px var(--font-sans); color: var(--on-header-muted); }
 .es-header__hero { margin: var(--space-4) auto 0; max-width: 30ch; text-align: center; font: 500 22px/28px var(--font-sans); text-wrap: balance; }
 .es-header__hero + .es-header__sub { text-align: center; max-width: 34ch; margin: var(--space-3) auto 0; font-size: 14px; line-height: 20px; }
@@ -196,7 +196,7 @@ button.es-chip { appearance: none; cursor: pointer; margin: 0; }
 
 /* ---------- AnswerOption ---------- */
 .es-q { display: flex; flex-direction: column; gap: var(--space-3); }
-.es-q__count { font: 400 12px/16px var(--font-mono); color: var(--ink-muted); letter-spacing: 0.02em; }
+.es-q__count { font: 400 12px/16px var(--font-mono); color: var(--ink-muted); }
 .es-q__stem { margin: 0; font: 400 17px/25px var(--font-sans); }
 .es-options { display: flex; flex-direction: column; gap: var(--space-2); }
 .es-option { appearance: none; margin: 0; width: 100%; display: flex; align-items: center; gap: var(--space-3); min-height: 56px; padding: var(--space-2) var(--space-4) var(--space-2) var(--space-2);
@@ -222,7 +222,7 @@ button.es-chip { appearance: none; cursor: pointer; margin: 0; }
 
 /* ---------- Avatar ---------- */
 .es-avatar { position: relative; width: 96px; height: 96px; border-radius: 50%; flex: none; display: grid; place-items: center;
-  background: var(--field); color: var(--ink); font: 300 34px/1 var(--font-sans); box-shadow: 0 0 0 4px var(--surface); }
+  background: var(--field); color: var(--ink); font: 400 34px/1 var(--font-sans); box-shadow: 0 0 0 4px var(--surface); }
 .es-avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 .es-avatar--sm { width: 40px; height: 40px; font-size: 15px; font-weight: 500; box-shadow: none; }
 .es-avatar__edit { position: absolute; right: -2px; bottom: 2px; width: 32px; height: 32px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer;

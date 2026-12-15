@@ -133,7 +133,7 @@ export function TestPage() {
               <div className="es-list__card">
                 <Kv k="Best score" v={t.best_percent == null ? "—" : `${Math.round(t.best_percent)}%`} />
                 <Kv k="Practice sets" v={t.set_count} />
-                <Kv k="Last practiced" v={t.last_practiced ? shortDate(t.last_practiced).toUpperCase() : "Not yet"} />
+                <Kv k="Last practiced" v={t.last_practiced ? shortDate(t.last_practiced) : "Not yet"} />
               </div>
             </div>
           </div>
@@ -152,9 +152,9 @@ export function TestPage() {
                   ))}
                 </Chips>
               ) : (
-                <p className="caption">No topics found on this test yet.</p>
+                <p className="caption">No topics found on this test yet</p>
               )}
-              {!reading && t.topics.length > 0 && <p className="fine">Tap a topic to practice just that.</p>}
+              {!reading && t.topics.length > 0 && <p className="fine">Tap a topic to practice just that</p>}
             </div>
           </div>
         </div>
@@ -219,7 +219,7 @@ function Viewer({ test, pages, start, onClose }: { test: TestRow; pages: Page[];
     };
   }, [onClose, total]);
 
-  const title = test.source === "typed" ? "TYPED QUESTIONS" : isPdf ? "PDF" : `PAGE ${i + 1} OF ${total}`;
+  const title = test.source === "typed" ? "Typed questions" : isPdf ? "PDF" : `Page ${i + 1} of ${total}`;
   return (
     <div className="viewer" ref={ref} role="dialog" aria-modal="true" aria-label={`${test.title}, pages`}>
       <div className="viewer__bar">

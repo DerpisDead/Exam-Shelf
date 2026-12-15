@@ -353,8 +353,8 @@ function ScanPages({
     <div className="camera" ref={ref} role="dialog" aria-modal="true" aria-label="Scan pages">
       <div className="camera__bar">
         <IconButton icon="x" label="Close camera" onClick={onClose} style={{ color: "var(--on-header)" }} />
-        <span className="es-mono" style={{ fontSize: 12, letterSpacing: ".06em", color: "var(--on-header-muted)" }}>
-          {n === 0 ? "NO PAGES YET" : `${n} ${n === 1 ? "PAGE" : "PAGES"}`}
+        <span className="es-mono" style={{ fontSize: 12, color: "var(--on-header-muted)" }}>
+          {n === 0 ? "No pages yet" : `${n} ${n === 1 ? "page" : "pages"}`}
         </span>
         <span style={{ width: 44 }} />
       </div>
@@ -371,7 +371,7 @@ function ScanPages({
               <figure key={s.id}>
                 <img src={s.url} alt={`Page ${i + 1}`} />
                 <figcaption>
-                  <span>PAGE {i + 1}</span>
+                  <span>Page {i + 1}</span>
                   <span style={{ display: "flex", gap: "var(--space-1)" }}>
                     <IconButton icon="arrow-left" size={16} label={`Move page ${i + 1} earlier`} onClick={() => move(i, -1)} disabled={i === 0} />
                     <IconButton icon="arrow-right" size={16} label={`Move page ${i + 1} later`} onClick={() => move(i, 1)} disabled={i === n - 1} />
