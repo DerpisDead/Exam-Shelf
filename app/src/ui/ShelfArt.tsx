@@ -3,7 +3,8 @@
 import { useLayoutEffect, useRef } from "react";
 import type { ClassRow } from "../data/queries";
 import spines from "../assets/shelf-spines.svg";
-import { animate, SPRING } from "../lib/motion";
+import { animate, reducedMotion, SPRING, SPRING_LAND } from "../lib/motion";
+import { cue } from "../lib/feedback";
 
 // Spine sizes in units where the tallest book is 126; the header scales them to its own height.
 const WIDTHS = [26, 22, 30, 24, 23, 27, 25, 29];
@@ -63,8 +64,14 @@ export function MiniShelf({ classes }: { classes: ClassRow[] }) {
         ],
         { duration: 560, delay, easing: SPRING, fill: "backwards" },
       );
+      // The knock and tap land with the book, not with the tap on "Add class".
+      const land = reducedMotion() ? 60 : Math.round(delay + 560 * SPRING_LAND);
+      cue("land", land, ids.indexOf(id));
       const prev = el.previousElementSibling;
-      if (prev) animate(prev, [{ transform: "none" }, { transform: "rotate(-4deg)" }, { transform: "none" }], { duration: 300, delay: delay + 170, easing: "ease-out" });
+      if (prev) {
+        animate(prev, [{ transform: "none" }, { transform: "rotate(-4deg)" }, { transform: "none" }], { duration: 300, delay: land, easing: "ease-out" });
+        if (!reducedMotion()) cue("nudge", land + 90);
+      }
     });
   }, [classes]);
 

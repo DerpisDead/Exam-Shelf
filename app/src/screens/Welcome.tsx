@@ -2,6 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { flushSync } from "react-dom";
 import { useSignInHold } from "../lib/auth";
+import { cue } from "../lib/feedback";
 import { animate, drawStroke, EASE_DRAWER, EASE_IN_OUT, EASE_OUT, reducedMotion, sleep, until, viewTransition } from "../lib/motion";
 import spines from "../assets/shelf-spines.svg";
 import { supabase } from "../lib/supabase";
@@ -94,7 +95,10 @@ function CodeStep({ email, onBack }: { email: string; onBack: () => void }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const codeRef = useRef<HTMLDivElement>(null);
   const shown = useRef(0);
-  const sentAt = useRef(Date.now()); // when the newest code went out
+  const sentAt = useRef(0); // when the newest code went out
+  useEffect(() => {
+    sentAt.current = Date.now();
+  }, []);
   const { hold, release } = useSignInHold();
   const locked = lockedUntil != null && Date.now() < lockedUntil;
 
@@ -117,6 +121,7 @@ function CodeStep({ email, onBack }: { email: string; onBack: () => void }) {
   /** Wrong code: a short damped shake, then the digits drop out right to left. */
   async function shakeAndClear() {
     const row = codeRef.current;
+    cue("wrong");
     animate(row, [0, -8, 7, -5, 3, -1, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 360, easing: "ease-out" });
     await sleep(380);
     const digits = [...(row?.querySelectorAll(".code__d") ?? [])].reverse();
@@ -274,12 +279,15 @@ function CodeStep({ email, onBack }: { email: string; onBack: () => void }) {
  */
 function SignedInVeil({ from, email, onDone }: { from: DOMRect; email: string; onDone: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
+  const chimed = useRef(false);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     let cancelled = false;
     const vw = window.innerWidth;
     const vh = window.innerHeight;
+    if (!chimed.current) cue("in"); // once, even if the effect re-runs
+    chimed.current = true;
     const inset = `inset(${from.top}px ${vw - from.right}px ${vh - from.bottom}px ${from.left}px round ${from.height / 2}px)`;
     animate(el, [{ clipPath: inset }, { clipPath: "inset(0px 0px 0px 0px round 0px)" }], { duration: 560, easing: EASE_DRAWER });
     animate(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 200 });

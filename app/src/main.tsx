@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App from "./App";
 import { AuthProvider } from "./lib/auth";
+import { primeFeedback } from "./lib/feedback";
 import { applyTheme, watchSystemTheme } from "./lib/theme";
 import "./styles/tokens.css";
 import "./styles/bundle.css";
@@ -13,6 +14,7 @@ import { ToastProvider } from "./ui/Toast";
 
 applyTheme();
 watchSystemTheme();
+primeFeedback();
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: true } },

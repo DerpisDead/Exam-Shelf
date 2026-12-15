@@ -25,6 +25,13 @@ function springEasing(bounce: number, samples = 48): string {
 }
 const linearSupported = typeof CSS !== "undefined" && CSS.supports?.("animation-timing-function", "linear(0, 1)");
 export const SPRING = linearSupported ? springEasing(0.2) : EASE_OUT;
+/** Fraction of a SPRING animation's duration at which it first reaches its end (a dropped book touches down). */
+export const SPRING_LAND = linearSupported
+  ? (() => {
+      const pts = springEasing(0.2).slice(7, -1).split(", ").map(Number);
+      return pts.findIndex((v) => v >= 1) / (pts.length - 1);
+    })()
+  : 0.6;
 
 type Frames = Keyframe[];
 

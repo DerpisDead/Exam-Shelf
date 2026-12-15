@@ -2,6 +2,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { qk, useClasses, useProfile, type ClassRow } from "../data/queries";
+import { cue } from "../lib/feedback";
 import { supabase } from "../lib/supabase";
 import { animate, EASE_OUT, playShelfIntro, until, viewTransition } from "../lib/motion";
 import { Icon } from "../ui/Icon";
@@ -130,6 +131,8 @@ function ClassesStep({ onBack }: { onBack: () => void }) {
     await viewTransition("shelf", async () => {
       qc.setQueryData(qk.profile, { ...profile.data!, setup_done: true });
       await until(() => !!document.querySelector(".shelf-hdr"), 2000);
+      // The books start moving as soon as the new screen is ready.
+      if (list.length) cue("slide");
     });
     await qc.invalidateQueries({ queryKey: qk.profile });
   }

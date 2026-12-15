@@ -2,9 +2,11 @@
 import { useState } from "react";
 import { useAuth } from "../lib/auth";
 import { useClasses, useProfile, type ClassRow } from "../data/queries";
+import { cue, feedbackOn, setFeedbackOn } from "../lib/feedback";
 import { getThemePref, setThemePref, type ThemePref } from "../lib/theme";
 import { supabase } from "../lib/supabase";
 import { Header } from "../ui/Header";
+import { Icon } from "../ui/Icon";
 import { Disc, ListCard, Row } from "../ui/kit";
 import { EditClassSheet } from "./EditClass";
 
@@ -15,6 +17,7 @@ export function Me() {
   const classes = useClasses();
   const { session } = useAuth();
   const [theme, setTheme] = useState<ThemePref>(getThemePref());
+  const [feedback, setFeedback] = useState(feedbackOn);
   const [editing, setEditing] = useState<ClassRow | "new" | null>(null);
   const p = profile.data;
   const name = [p?.first_name, p?.last_name].filter(Boolean).join(" ") || "You";
@@ -58,6 +61,27 @@ export function Me() {
           </div>
         </div>
       </div>
+      <div className="sp-3" />
+      <ListCard>
+        <label className="es-row">
+          <span className="es-row__icon">
+            <Icon name="volume-2" size={18} />
+          </span>
+          <span className="es-row__label">Sounds and vibration</span>
+          <input
+            type="checkbox"
+            role="switch"
+            className="es-switch"
+            checked={feedback}
+            onChange={(e) => {
+              const on = e.target.checked;
+              setFeedback(on);
+              setFeedbackOn(on);
+              if (on) cue("land"); // a sample, so you know what you turned on
+            }}
+          />
+        </label>
+      </ListCard>
       <div className="es-gap-section" />
       <ListCard>
         <Row label="Sign out" icon="log-out" chev={false} danger onClick={() => supabase.auth.signOut()} />
