@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { qk, useClasses, useLiveRow, useTest, useTestPages, type TestRow } from "../data/queries";
 import { longDate, shortDate } from "../lib/format";
-import { callFunction, supabase, type Tables } from "../lib/supabase";
+import { useUserId } from "../lib/auth";
+import { supabase, type Tables } from "../lib/supabase";
+import { readStoredTest } from "../reading/run";
 import { Header } from "../ui/Header";
 import { Icon } from "../ui/Icon";
 import { Button, Chips, EmptyState, IconButton, Kv, Placeholder, Row } from "../ui/kit";
@@ -43,6 +45,7 @@ export function TestPage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const toast = useToast();
+  const uid = useUserId();
   const [viewing, setViewing] = useState<number | null>(null);
   const [more, setMore] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -82,7 +85,13 @@ export function TestPage() {
   async function retry() {
     await supabase.from("tests").update({ status: "reading" }).eq("id", t.id);
     qc.invalidateQueries({ queryKey: qk.test(t.id) });
-    callFunction("read-test", { test_id: t.id }).catch((e: Error) => toast({ text: e.message }));
+    try {
+      const out = await readStoredTest(t.id, uid);
+      if (out.kind === "check") toast({ text: "Read the pages, but some questions may have run together." });
+    } catch {
+      await supabase.from("tests").update({ status: "failed", read_error: "We couldn't read these pages." }).eq("id", t.id);
+    }
+    qc.invalidateQueries({ queryKey: qk.test(t.id) });
   }
 
   async function remove() {

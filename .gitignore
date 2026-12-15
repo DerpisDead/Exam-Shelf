@@ -11,3 +11,6 @@ playwright-report/
 
 # Claude Code local settings (the Impeccable hook is installed here per machine)
 .claude/settings.local.json
+
+# OCR files copied from node_modules by app/scripts/copy-ocr-assets.mjs
+app/public/tesseract/

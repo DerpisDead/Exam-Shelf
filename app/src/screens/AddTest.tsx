@@ -6,7 +6,9 @@ import { useEffect, useRef, useState, type DragEvent } from "react";
 import { qk, useClasses, useLiveRow, useTest, type ClassRow } from "../data/queries";
 import { useUserId } from "../lib/auth";
 import { todayISO } from "../lib/format";
-import { callFunction, supabase } from "../lib/supabase";
+import { supabase } from "../lib/supabase";
+import { stopReading } from "../reading/extract";
+import { editableQuestions, readTest, replaceQuestions, tagTypedTest, type EditableQuestion } from "../reading/run";
 import { Icon } from "../ui/Icon";
 import { Button, Chip, Chips, Disc, Field, IconButton } from "../ui/kit";
 import { Sheet } from "../ui/Sheet";
@@ -14,17 +16,18 @@ import { useToast } from "../ui/Toast";
 import { EditClassSheet } from "./EditClass";
 
 type Source = "scan" | "pdf" | "typed";
-type Stage = "source" | "scan" | "type" | "details";
-type Shot = { id: string; blob: Blob; url: string };
-type TypedQ = { stem: string; mc: boolean; options: string[] };
+type Stage = "source" | "scan" | "type" | "details" | "fix";
+/** `blob` is the small JPEG that's uploaded; `original` is the full photo, read on the device. */
+type Shot = { id: string; blob: Blob; original: Blob; url: string };
+type TypedQ = EditableQuestion;
 
 const MAX_PDF = 40 * 1024 * 1024;
 const SOURCE_KEY = "exam-shelf-last-source";
 const BUCKET = "test-pages";
 
 const FINE: Record<Source, string> = {
-  scan: "Lay the pages flat in good light. After each photo you can add the next page.",
-  pdf: "A PDF from your school portal or a scanner app. Up to 40 MB.",
+  scan: "Lay the pages flat in good light, so the print is sharp. After each photo you can add the next page.",
+  pdf: "A PDF from your school portal or a scanner app, up to 40 MB. It's read on this device.",
   typed: "Type or paste the questions. Good for quizzes you only have on screen.",
 };
 
@@ -69,11 +72,23 @@ export function AddTestFlow({ classId, onClose }: { classId?: string; onClose: (
   const [draftId, setDraftId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [progress, setProgress] = useState<string | null>(null);
+  const [check, setCheck] = useState<TypedQ[] | null>(null);
+  const [fixing, setFixing] = useState<TypedQ[]>([]);
+  const [fixError, setFixError] = useState<string | null>(null);
   const saved = useRef(false);
+  const closed = useRef(false);
   const draftRef = useRef<string | null>(null);
   const pdfInput = useRef<HTMLInputElement>(null);
 
-  useEffect(() => () => shots.forEach((s) => URL.revokeObjectURL(s.url)), []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    closed.current = false; // StrictMode mounts twice in development; the first cleanup must not stick
+    return () => {
+      closed.current = true;
+      shots.forEach((s) => URL.revokeObjectURL(s.url));
+      stopReading();
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   function pick(s: Source) {
     setSource(s);
@@ -83,6 +98,7 @@ export function AddTestFlow({ classId, onClose }: { classId?: string; onClose: (
 
   async function close() {
     const id = draftRef.current;
+    closed.current = true;
     onClose();
     if (id && !saved.current) {
       const { data } = await supabase.storage.from(BUCKET).list(`${uid}/${id}`);
@@ -91,8 +107,8 @@ export function AddTestFlow({ classId, onClose }: { classId?: string; onClose: (
     }
   }
 
-  /** Create the draft row, upload the files, then hand it to Claude to read. */
-  async function createDraft(kind: Source, files: { name: string; blob: Blob; type: string }[], extra?: { body_text: string; question_count: number; questions: TypedQ[] }) {
+  /** Create the draft row and upload the files. Returns the test's id, or null if it didn't work. */
+  async function createDraft(kind: Source, files: { name: string; blob: Blob; type: string }[], extra?: { body_text: string; question_count: number; questions: TypedQ[] }): Promise<string | null> {
     setBusy(true);
     setUploadError(null);
     const id = crypto.randomUUID();
@@ -109,7 +125,7 @@ export function AddTestFlow({ classId, onClose }: { classId?: string; onClose: (
     if (ins.error) {
       setBusy(false);
       setUploadError("We couldn't start this test. Check your connection and try again.");
-      return;
+      return null;
     }
     draftRef.current = id;
     setDraftId(id);
@@ -139,19 +155,58 @@ export function AddTestFlow({ classId, onClose }: { classId?: string; onClose: (
     } catch {
       setBusy(false);
       setUploadError("The upload stopped partway. Check your connection and try again.");
-      return;
+      return null;
     }
-    // Claude reads in the background; the details sheet fills in when it's done.
-    callFunction("read-test", { test_id: id }).catch(() => qc.invalidateQueries({ queryKey: qk.test(id) }));
     setBusy(false);
     setStage("details");
+    return id;
+  }
+
+  /** Read the pages on this device while the student fills in the details. */
+  async function read(id: string, kind: "scan" | "pdf", files: Blob[]) {
+    setProgress(null);
+    try {
+      const out = await readTest({
+        testId: id,
+        uid,
+        source: kind,
+        files,
+        alive: () => !closed.current,
+        onProgress: ({ page, pages }) => setProgress(pages > 1 ? `Reading page ${page} of ${pages}.` : null),
+      });
+      if (out.kind === "check") setCheck(editableQuestions(out.parsed));
+    } catch (e) {
+      console.error("read", e);
+      if (!closed.current) await supabase.from("tests").update({ status: "failed", read_error: "We couldn't read these pages. Fill in the details and the test still saves." }).eq("id", id);
+    } finally {
+      setProgress(null);
+      qc.invalidateQueries({ queryKey: qk.test(id) });
+    }
+  }
+
+  async function saveFixed() {
+    if (!draftId) return;
+    setBusy(true);
+    setFixError(null);
+    try {
+      await replaceQuestions(draftId, uid, fixing);
+      setCheck(null);
+      setStage("details");
+      qc.invalidateQueries({ queryKey: qk.test(draftId) });
+    } catch {
+      setFixError("We couldn't save the questions. Try again.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function onPdfChosen(file: File | undefined) {
     if (!file) return;
     const error = await checkPdf(file);
     setPdf({ file, error });
-    if (!error) await createDraft("pdf", [{ name: "original.pdf", blob: file, type: "application/pdf" }]);
+    if (error) return;
+    const id = await createDraft("pdf", [{ name: "original.pdf", blob: file, type: "application/pdf" }]);
+    if (id) read(id, "pdf", [file]);
   }
 
   function onDrop(e: DragEvent) {
@@ -163,10 +218,11 @@ export function AddTestFlow({ classId, onClose }: { classId?: string; onClose: (
   }
 
   async function finishScan() {
-    await createDraft(
+    const id = await createDraft(
       "scan",
       shots.map((s, i) => ({ name: `${i + 1}.jpg`, blob: s.blob, type: "image/jpeg" })),
     );
+    if (id) read(id, "scan", shots.map((s) => s.original));
   }
 
   async function finishTyping() {
@@ -174,7 +230,8 @@ export function AddTestFlow({ classId, onClose }: { classId?: string; onClose: (
     const body = qs
       .map((q, i) => `${i + 1}. ${q.stem.trim()}${q.mc ? "\n" + q.options.filter((o) => o.trim()).map((o, j) => `   ${"ABCDE"[j]}. ${o.trim()}`).join("\n") : ""}`)
       .join("\n");
-    await createDraft("typed", [], { body_text: body, question_count: qs.length, questions: qs });
+    const id = await createDraft("typed", [], { body_text: body, question_count: qs.length, questions: qs });
+    if (id) tagTypedTest(id).finally(() => qc.invalidateQueries({ queryKey: qk.test(id) }));
   }
 
   if (stage === "scan")
@@ -192,6 +249,21 @@ export function AddTestFlow({ classId, onClose }: { classId?: string; onClose: (
   if (stage === "type")
     return <TypeQuestions qs={typed} setQs={setTyped} onBack={() => setStage("source")} onDone={finishTyping} busy={busy} error={uploadError} />;
 
+  if (stage === "fix")
+    return (
+      <TypeQuestions
+        title="Check the questions"
+        hint="Some of this was hard to read. Fix anything that looks wrong, split questions that ran together, and delete what isn't a question."
+        done="Save questions"
+        qs={fixing}
+        setQs={setFixing}
+        onBack={() => setStage("details")}
+        onDone={saveFixed}
+        busy={busy}
+        error={fixError}
+      />
+    );
+
   if (stage === "details" && draftId)
     return (
       <DetailsSheet
@@ -199,6 +271,12 @@ export function AddTestFlow({ classId, onClose }: { classId?: string; onClose: (
         source={source}
         pages={source === "scan" ? shots.length : source === "typed" ? typed.filter((q) => q.stem.trim()).length : 0}
         classId={classId}
+        progress={progress}
+        needsCheck={!!check}
+        onCheck={() => {
+          setFixing(check ?? []);
+          setStage("fix");
+        }}
         onBack={close}
         onSaved={() => {
           saved.current = true;
@@ -321,7 +399,7 @@ function ScanPages({
       if (!f.type.startsWith("image/")) continue;
       try {
         const blob = await downscale(f);
-        next.push({ id: crypto.randomUUID(), blob, url: URL.createObjectURL(blob) });
+        next.push({ id: crypto.randomUUID(), blob, original: f, url: URL.createObjectURL(blob) });
       } catch {
         setNote("One photo couldn't be opened. Try taking it again.");
       }
@@ -412,6 +490,9 @@ function ScanPages({
 /* ---------------------------------------------------------------- typing */
 
 function TypeQuestions({
+  title = "Type it in",
+  hint = "One question per box. Turn on multiple choice to add the A to D answers.",
+  done,
   qs,
   setQs,
   onBack,
@@ -419,6 +500,9 @@ function TypeQuestions({
   busy,
   error,
 }: {
+  title?: string;
+  hint?: string;
+  done?: string;
   qs: TypedQ[];
   setQs: (q: TypedQ[]) => void;
   onBack: () => void;
@@ -431,9 +515,9 @@ function TypeQuestions({
   const filled = qs.filter((q) => q.stem.trim()).length;
 
   return (
-    <Sheet title="Type it in" onClose={onBack} left={{ icon: "arrow-left", label: "Back" }} wide>
+    <Sheet title={title} onClose={onBack} left={{ icon: "arrow-left", label: "Back" }} wide>
       <div className="es-sheet__section">
-        <p className="fine">One question per box. Turn on multiple choice to add the A to D answers.</p>
+        <p className="fine">{hint}</p>
         {qs.map((q, i) => (
           <div className="qeditor" key={i}>
             <div className="qeditor__head">
@@ -490,7 +574,7 @@ function TypeQuestions({
         </p>
       )}
       <Button block busy={busy} onClick={() => (filled ? onDone() : setInvalid(true))}>
-        {filled ? `Next: ${filled} ${filled === 1 ? "question" : "questions"}` : "Next"}
+        {done ?? (filled ? `Next: ${filled} ${filled === 1 ? "question" : "questions"}` : "Next")}
       </Button>
     </Sheet>
   );
@@ -522,6 +606,9 @@ function DetailsSheet({
   source,
   pages,
   classId,
+  progress,
+  needsCheck,
+  onCheck,
   onBack,
   onSaved,
 }: {
@@ -529,6 +616,9 @@ function DetailsSheet({
   source: Source;
   pages: number;
   classId?: string;
+  progress?: string | null;
+  needsCheck?: boolean;
+  onCheck?: () => void;
   onBack: () => void;
   onSaved: () => void;
 }) {
@@ -578,12 +668,16 @@ function DetailsSheet({
     source === "typed"
       ? `From the ${pages} ${pages === 1 ? "question" : "questions"} you typed.`
       : reading
-        ? source === "pdf"
-          ? "Reading your PDF. You can fill this in now."
-          : `Reading your ${pages} ${pages === 1 ? "page" : "pages"}. You can fill this in now.`
+        ? progress
+          ? `${progress} You can fill this in now.`
+          : source === "pdf"
+            ? "Reading your PDF. You can fill this in now."
+            : `Reading your ${pages} ${pages === 1 ? "page" : "pages"}. You can fill this in now.`
         : status === "failed"
           ? "We couldn't read the pages. Fill these in and the test still saves."
-          : source === "pdf"
+          : needsCheck
+            ? "Read your pages, but some questions or choices were hard to read."
+            : source === "pdf"
             ? "Read from your PDF. Check it before you save."
             : `Read from your ${pages} ${pages === 1 ? "page" : "pages"}. Check it before you save.`;
 
@@ -630,8 +724,13 @@ function DetailsSheet({
     <Sheet title="Test details" onClose={onBack} left={{ icon: "x", label: "Discard this test" }}>
       <div className="es-sheet__section">
         <p className="read-note" aria-live="polite">
-          <Icon name={source === "typed" ? "keyboard" : reading ? "scan-line" : "circle-check"} size={16} /> {note}
+          <Icon name={source === "typed" ? "keyboard" : reading ? "scan-line" : needsCheck ? "list-checks" : "circle-check"} size={16} /> {note}
         </p>
+        {needsCheck && !reading && (
+          <Button quiet sm style={{ alignSelf: "flex-start" }} onClick={onCheck}>
+            Check the questions
+          </Button>
+        )}
         <Field label="Test name" id="t-title" invalid={error?.field === "title"} help={error?.field === "title" ? error.text : undefined}>
           <input id="t-title" value={title} maxLength={160} placeholder={reading ? "Reading the title…" : "Unit 4 test: Stoichiometry"} onChange={(e) => { setTitle(e.target.value); touch("title"); setError(null); }} />
         </Field>
