@@ -7,7 +7,7 @@
 web
 
 ## Stack
-Starts as a single-page claude.ai artifact (HTML + artifact storage); a standalone web app may follow later. Mobile-first.
+Standalone web app (decided Dec 2026): Vite + React + TypeScript in `app/`, Supabase in `supabase/` (Postgres with row-level security, email-code sign-in, Storage for page photos and PDFs, Edge Functions that call the Claude API). Chosen over a claude.ai artifact because students need to sign in with just an email. Mobile-first.
 
 ## Users
 High-school students and their classmates. They snap or upload old tests, keep them in one place, share them with friends, and study from practice tests generated from those old tests. Used mostly on phones (snapping a returned test, quick review between classes), sometimes on a laptop for longer study.

@@ -1,1 +1,10 @@
 __pycache__/
+node_modules/
+dist/
+.env
+.env.local
+supabase/.temp/
+supabase/.branches/
+supabase/functions/.env.local
+test-results/
+playwright-report/
