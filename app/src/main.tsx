@@ -21,7 +21,8 @@ const queryClient = new QueryClient({
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
+      {/* Route changes commit synchronously, so view transitions can snapshot the new screen. */}
+      <BrowserRouter useTransitions={false}>
         <AuthProvider>
           <ToastProvider>
             <App />

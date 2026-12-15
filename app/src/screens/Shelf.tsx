@@ -14,11 +14,12 @@ import { EditClassSheet } from "./EditClass";
 
 export function Shelf() {
   const profile = useProfile();
+  const classes = useClasses();
   const [searching, setSearching] = useState(false);
   if (searching) return <Search onDone={() => setSearching(false)} />;
   return (
     <div>
-      <GreetingHeader name={profile.data?.first_name ?? ""}>
+      <GreetingHeader name={profile.data?.first_name ?? ""} classes={classes.data}>
         <button type="button" className="es-search es-search--on-header" onClick={() => setSearching(true)} style={{ width: "100%", border: 0, cursor: "text", textAlign: "left" }}>
           <Icon name="search" />
           <span className="es-search__text">

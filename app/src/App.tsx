@@ -1,6 +1,6 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { useProfile } from "./data/queries";
-import { useAuth } from "./lib/auth";
+import { useAuth, useSignInHold } from "./lib/auth";
 import { ClassPage } from "./screens/ClassPage";
 import { History } from "./screens/History";
 import { MakePractice } from "./screens/MakePractice";
@@ -18,8 +18,9 @@ import { Shell } from "./ui/Shell";
 
 export default function App() {
   const { session, ready } = useAuth();
+  const { held } = useSignInHold();
   if (!ready) return null;
-  if (!session) return <Welcome />;
+  if (!session || held) return <Welcome />;
   return <SignedIn />;
 }
 

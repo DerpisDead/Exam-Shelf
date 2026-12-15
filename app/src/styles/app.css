@@ -64,8 +64,93 @@ input, textarea, select, button { font: inherit; color: inherit; }
 .setup { max-width: 440px; margin: 0 auto; }
 .code { position: relative; }
 .code input { position: absolute; inset: 0; opacity: 0; font-size: 16px; letter-spacing: 2em; caret-color: transparent; }
-.code[data-invalid] span { border-color: var(--wrong); }
+.code[data-invalid] > span { border-color: var(--wrong); }
 .code-help { display: flex; gap: var(--space-1); align-items: center; color: var(--wrong); }
+/* Sign-in code motion: digits sit in their own span so they can roll in and drop out. */
+.code > span { overflow: hidden; transition: border-color 200ms ease; }
+.code .code__d { display: block; }
+.code__pill { position: absolute; left: 50%; top: 0; width: 188px; height: 60px; margin-left: -94px; border-radius: var(--radius-pill);
+  background: var(--action); color: var(--on-action); display: flex; align-items: center; justify-content: center; gap: var(--space-2);
+  font: 500 16px/20px var(--font-sans); opacity: 0; pointer-events: none; }
+
+/* "You're in": the pill opens into this full screen, then lifts away onto the next step. */
+.veil { position: fixed; inset: 0; z-index: 60; background: var(--header); color: var(--on-header); display: grid; place-items: center;
+  overflow: hidden; isolation: isolate; view-transition-name: signin-veil; }
+.veil__art { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 52%; object-fit: cover; object-position: center 62%; z-index: -2; }
+.veil::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to bottom, var(--header) 40%, rgba(20, 21, 24, 0.55)); }
+.veil__body { display: flex; flex-direction: column; align-items: center; gap: var(--space-5); text-align: center; padding: var(--space-6); margin-bottom: 12vh; }
+.veil__mark { width: 72px; height: 72px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.veil__title { margin: 0; font: 300 36px/42px var(--font-sans); letter-spacing: -0.01em; }
+.veil__sub { margin: var(--space-2) 0 0; font: 400 14px/20px var(--font-sans); color: var(--on-header-muted); overflow-wrap: anywhere; }
+
+/* View transitions. signin: the dark screen lifts like a curtain over the next step. */
+html[data-vt="signin"]::view-transition-old(root) { animation: none; opacity: 0; }
+html[data-vt="signin"]::view-transition-new(root) { animation: vt-rise 520ms var(--ease-out) 140ms both; }
+html[data-vt="signin"]::view-transition-group(signin-veil) { animation: none; }
+html[data-vt="signin"]::view-transition-old(signin-veil) { animation: vt-lift 560ms var(--ease-drawer) both; }
+@keyframes vt-lift { to { transform: translateY(-100%); } }
+
+/* Your classes as book spines (setup step 3 and the Shelf header). */
+.spine { position: relative; flex: none; border-radius: 4px; transform-origin: 50% 100%; }
+.spine__tag { position: absolute; top: 11%; left: 16%; right: 16%; height: 18%; border-radius: 2px; background: rgba(255, 255, 255, 0.28); }
+.spine__code { position: absolute; left: 0; right: 0; bottom: 8%; display: flex; justify-content: center; align-items: center;
+  writing-mode: vertical-rl; transform: rotate(180deg); font: 500 10px/1 var(--font-mono); letter-spacing: 0.1em; }
+.minishelf { position: relative; height: 120px; flex: none; border-radius: var(--radius-md); background: var(--header); overflow: hidden; }
+.minishelf__ledge { position: absolute; left: var(--space-3); right: var(--space-3); bottom: 16px; height: 3px; border-radius: 2px; background: #3a3d44; }
+.minishelf__books { position: absolute; left: var(--space-5); right: var(--space-5); bottom: 19px; display: flex; align-items: flex-end; gap: 4px; }
+.minishelf__empty { position: absolute; inset: 0 0 20px; display: grid; place-items: center; margin: 0; font: 400 13px/18px var(--font-sans); color: var(--on-header-muted); }
+/* With classes, the Shelf header is an empty bookshelf: two boards, and your books standing at
+   the right end of the top one, clear of the greeting. Sized from the header's own height. */
+.hdr-art { position: absolute; inset: 0; z-index: -2; overflow: hidden; container-type: size; background: #18191d; --book-h: 27cqh; }
+.hdr-art__board { position: absolute; left: 0; right: 0; height: 12px; background: #2a2b30; box-shadow: inset 0 2px 0 #3a3d44, 0 8px 10px rgba(12, 12, 14, 0.8); }
+.hdr-art__board--top { top: 47cqh; }
+.hdr-art__board--low { top: 94cqh; }
+.hdr-art__books { position: absolute; right: max(var(--space-5), 6cqw); bottom: 53cqh; display: flex; align-items: flex-end; gap: calc(var(--book-h) * 0.05); }
+.hdr-art .spine { border-radius: calc(var(--book-h) * 0.05); }
+.hdr-art .spine__code { font-size: max(7px, calc(var(--book-h) * 0.11)); }
+.es-header:has(.hdr-art)::before { background: linear-gradient(to bottom, rgba(12, 12, 14, 0.25), rgba(12, 12, 14, 0.62)); }
+
+/* shelf: setup's small shelf grows into the Shelf header and each book flies to its place. */
+html[data-vt="shelf"] .minishelf, html[data-vt="shelf"] .shelf-hdr { view-transition-name: shelf-hdr; }
+html[data-vt="shelf"] .spine { view-transition-name: var(--vt); }
+html[data-vt="shelf"]::view-transition-group(*) { animation-duration: 520ms; animation-timing-function: var(--ease-drawer); }
+html[data-vt="shelf"]::view-transition-old(root) { animation: vt-fade-out 180ms ease-out both; }
+html[data-vt="shelf"]::view-transition-new(root) { animation: vt-rise 420ms var(--ease-out) 200ms both; }
+html[data-vt="shelf"]::view-transition-old(shelf-hdr) { animation: vt-fade-out 260ms ease-out both; }
+html[data-vt="shelf"]::view-transition-new(shelf-hdr) { animation: vt-fade-in 360ms ease-out 80ms both; }
+html[data-vt="shelf"]::view-transition-old(shelf-hdr), html[data-vt="shelf"]::view-transition-new(shelf-hdr) { height: 100%; object-fit: cover; object-position: top; }
+@keyframes vt-fade-out { to { opacity: 0; } }
+
+/* paper: a test card's sheet grows into the Test page's paper; paper-back shrinks it home, faster. */
+html[data-vt="paper"] .pages__art > *, html[data-vt="paper-back"] .pages__art > * { view-transition-name: test-paper; }
+html[data-vt="paper"]::view-transition-group(test-paper) { animation-duration: 380ms; animation-timing-function: var(--ease-drawer); }
+html[data-vt="paper-back"]::view-transition-group(test-paper) { animation-duration: 280ms; animation-timing-function: var(--ease-drawer); }
+html[data-vt^="paper"]::view-transition-old(test-paper), html[data-vt^="paper"]::view-transition-new(test-paper) { height: 100%; animation-duration: 200ms; }
+html[data-vt="paper"]::view-transition-old(root) { animation: vt-fade-out 160ms ease-out both; }
+html[data-vt="paper"]::view-transition-new(root) { animation: vt-settle 300ms var(--ease-out) 100ms both; }
+html[data-vt="paper-back"]::view-transition-old(root) { animation: vt-fade-out 140ms ease-out both; }
+html[data-vt="paper-back"]::view-transition-new(root) { animation: vt-fade-in 220ms ease-out 60ms both; }
+/* Results: rolling score and pen marks */
+.odo { position: relative; display: inline-block; }
+.odo[data-rolling] .odo__final { color: transparent; }
+.odo__roll { position: absolute; left: 0; top: 0; display: flex; }
+.odo__col { display: block; height: 48px; overflow: hidden; }
+.odo__strip { display: flex; flex-direction: column; }
+.odo__strip > span { display: block; height: 48px; }
+.es-option[data-result] { position: relative; }
+.meter > i { transform-origin: 0 50%; }
+.pen { position: absolute; pointer-events: none; overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.4; }
+.pen--ring { left: -7px; top: -7px; width: calc(100% + 16px); height: calc(100% + 15px); stroke: var(--correct); }
+.pen--strike { left: -4px; top: 50%; width: calc(100% + 8px); height: 14px; margin-top: -7px; stroke: var(--wrong); }
+.strike-host { position: relative; display: inline-block; }
+@keyframes vt-settle { from { opacity: 0; transform: translateY(12px); } }
+/* On a laptop, hovering a test card picks its paper up off the pile. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .es-test .es-paper { transition: transform 200ms var(--ease-out), box-shadow 200ms var(--ease-out); }
+  .es-test:hover .es-paper { transform: translateY(-5px) rotate(-1deg); box-shadow: 0 16px 30px rgba(17, 17, 19, 0.18); }
+}
+@keyframes vt-fade-in { from { opacity: 0; } }
+@keyframes vt-rise { from { opacity: 0; transform: translateY(24px); } }
 .classrow { width: 100%; appearance: none; border: 0; background: none; text-align: left; cursor: pointer; border-radius: var(--radius-md); color: var(--ink); }
 .classrow .person__name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 

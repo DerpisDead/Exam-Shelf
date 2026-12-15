@@ -78,9 +78,12 @@ export function useTests() {
 }
 
 export function useTest(id: string | undefined) {
+  const qc = useQueryClient();
   return useQuery({
     queryKey: qk.test(id ?? ""),
     enabled: !!id,
+    // Opening from the shelf: show the row already in hand, so the page (and its paper) draws at once.
+    placeholderData: () => qc.getQueryData<TestRow[]>(qk.tests)?.find((t) => t.id === id),
     queryFn: async (): Promise<TestRow> => {
       const [test, stats] = await Promise.all([
         supabase.from("tests").select("*").eq("id", id!).single(),
