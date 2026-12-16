@@ -1,6 +1,8 @@
 // Turns the text of a test's pages into the same fields Claude's reader returns (see
 // supabase/functions/read-test/index.ts), using patterns instead of a model. Pure: no I/O.
-// Topics and the teacher's writing style need a model, so they stay empty here.
+// Topics come from headings, the title and a list of common topics (topics.ts); the teacher's
+// writing style needs a model, so it stays empty here.
+import { findTopics, headingTopic } from "./topics";
 
 export type PageText = {
   page_no: number;
@@ -20,6 +22,8 @@ export type ParsedQuestion = {
   stem: string;
   options: string[];
   points: number;
+  /** The section heading it sits under, or the topic its text points to. */
+  topic: string | null;
 };
 
 export type Parsed = {
@@ -118,7 +122,7 @@ function inlineOptions(line: string): { before: string; opts: [string, string][]
   return { before: oneLine(line.slice(0, marks[0].at)), opts };
 }
 
-type Draft = { printed: number; page_no: number; stem: string[]; opts: Map<string, string>; lastOpt: string | null; lower: boolean };
+type Draft = { printed: number; page_no: number; stem: string[]; opts: Map<string, string>; lastOpt: string | null; lower: boolean; section: string | null };
 
 function finish(d: Draft, number: number): ParsedQuestion | null {
   let stem = oneLine(d.stem.join(" "));
@@ -141,7 +145,7 @@ function finish(d: Draft, number: number): ParsedQuestion | null {
     stem = oneLine(`${stem} ${[...d.opts].map(([l, t]) => `${l}) ${t}`).join(" ")}`);
   }
   if (!stem && !options.length) return null;
-  return { number, page_no: d.page_no, type: options.length >= 2 ? "mc" : "short", stem, options: options.slice(0, 5), points };
+  return { number, page_no: d.page_no, type: options.length >= 2 ? "mc" : "short", stem, options: options.slice(0, 5), points, topic: d.section };
 }
 
 export function parseTest(pages: PageText[]): Parsed {
@@ -152,6 +156,8 @@ export function parseTest(pages: PageText[]): Parsed {
   const questions: ParsedQuestion[] = [];
   const printed: number[] = [];
   let cur: Draft | null = null;
+  /** The topic named by the last section heading ("Part B: Gas Laws"), if any. */
+  let section: string | null = null;
 
   const close = () => {
     if (!cur) return;
@@ -177,7 +183,7 @@ export function parseTest(pages: PageText[]): Parsed {
       const starts = qm && num >= 1 && ((num > lastPrinted && num <= lastPrinted + 3) || (num === 1 && lastPrinted >= 2));
       if (starts) {
         close();
-        cur = { printed: num, page_no: page.page_no, stem: [], opts: new Map(), lastOpt: null, lower: false };
+        cur = { printed: num, page_no: page.page_no, stem: [], opts: new Map(), lastOpt: null, lower: false, section };
         const rest = qm![2] ?? "";
         const inl = rest ? inlineOptions(rest) : null;
         if (inl) {
@@ -187,8 +193,18 @@ export function parseTest(pages: PageText[]): Parsed {
         } else if (rest) cur.stem.push(rest);
         continue;
       }
+      // A section heading ends the question before it. Above the first question only "Part …" or
+      // "Section …" counts, so an all-caps title stays the title.
+      const heading = headingTopic(line);
+      if (heading !== undefined && (questions.length || cur || /^(part|section)\b/i.test(line))) {
+        close();
+        section = heading;
+        if (!questions.length) header.push(line);
+        continue;
+      }
       if (!cur) {
-        header.push(line);
+        // Directions between sections aren't part of any question.
+        if (!questions.length) header.push(line);
         continue;
       }
       const d: Draft = cur;
@@ -249,6 +265,9 @@ export function parseTest(pages: PageText[]): Parsed {
   const counts = questions.filter((q) => q.type === "mc").map((q) => q.options.length);
   if (counts.length >= 2 && Math.min(...counts) < Math.max(...counts) && counts.filter((c) => c === Math.max(...counts)).length > counts.length / 2) doubts.push("a question has fewer choices than the rest");
 
+  const found = findTopics(questions.map((q) => ({ stem: q.stem, options: q.options, section: q.topic })), title);
+  questions.forEach((q, i) => (q.topic = found.perQuestion[i]));
+
   const mc = questions.filter((q) => q.type === "mc").length;
   const pointsSum = questions.reduce((s, q) => s + q.points, 0);
   return {
@@ -260,7 +279,7 @@ export function parseTest(pages: PageText[]): Parsed {
     pages: outPages,
     questions,
     format: { mc, short: questions.length - mc, points_total: questions.length ? pointsSum : null, style: "" },
-    topics: [],
+    topics: found.topics,
     confident: doubts.length === 0,
     doubts,
   };

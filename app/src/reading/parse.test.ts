@@ -85,7 +85,7 @@ describe("parseTest on OCR text", () => {
   it("continues numbering when a section restarts at 1", () => {
     const r = parseTest(pdf("Part I\n1. First?\n2. Second?\nPart II\n1. Third?\n2. Fourth?"));
     expect(r.questions.map((q) => q.number)).toEqual([1, 2, 3, 4]);
-    expect(r.questions[1].stem).toBe("Second? Part II");
+    expect(r.questions[1].stem).toBe("Second?");
   });
 });
 

@@ -4,6 +4,7 @@ import { supabase } from "../lib/supabase";
 import { questionsUpdate, testUpdate } from "./columns";
 import { readImages, readPdf, type ReadProgress } from "./extract";
 import { parseTest, type Parsed } from "./parse";
+import { findTopics } from "./topics";
 
 export type EditableQuestion = { stem: string; mc: boolean; options: string[] };
 export type ReadOutcome =
@@ -67,7 +68,7 @@ async function save(testId: string, uid: string, r: Parsed, status: "ready" | "r
   const del = await supabase.from("test_questions").delete().eq("test_id", testId);
   if (del.error) throw new Error(`clear questions: ${del.error.message}`);
   if (r.questions.length) {
-    const ins = await supabase.from("test_questions").insert(r.questions.map((q) => ({ ...q, test_id: testId, owner_id: uid, topic: null })));
+    const ins = await supabase.from("test_questions").insert(r.questions.map((q) => ({ ...q, test_id: testId, owner_id: uid })));
     if (ins.error) throw new Error(`save questions: ${ins.error.message}`);
   }
   // Update the test last: its status is what the details sheet waits on.
@@ -129,10 +130,26 @@ export async function readStoredTest(testId: string, uid: string, onProgress?: (
   return readTest({ testId, uid, source: test.source === "pdf" ? "pdf" : "scan", files, onProgress });
 }
 
-/** Typed tests already have their questions. Claude adds topics when a key is set; otherwise it's ready as is. */
+/** Typed tests already have their questions. Claude adds topics when a key is set; otherwise the device does. */
 export async function tagTypedTest(testId: string) {
-  if (await askClaude(testId)) await waitForClaude(testId, () => true);
-  else await supabase.from("tests").update({ status: "ready" }).eq("id", testId);
+  if ((await askClaude(testId)) && (await waitForClaude(testId, () => true))) return;
+  await tagLocally(testId, true);
+}
+
+/**
+ * Find topics for a test's saved questions on the device. `ready` also marks the test ready. Tests
+ * read before topics were found on the device get them this way when they're opened.
+ */
+export async function tagLocally(testId: string, ready = false) {
+  const { data: test } = await supabase.from("tests").select("title").eq("id", testId).single();
+  const { data: qs } = await supabase.from("test_questions").select("id, stem, options").eq("test_id", testId).order("number");
+  const rows = (qs ?? []).map((q) => ({ id: q.id, stem: q.stem, options: Array.isArray(q.options) ? (q.options as string[]) : [] }));
+  const found = findTopics(rows, test?.title);
+  for (let i = 0; i < rows.length; i++) {
+    if (found.perQuestion[i]) await supabase.from("test_questions").update({ topic: found.perQuestion[i] }).eq("id", rows[i].id);
+  }
+  await supabase.from("tests").update(ready ? { status: "ready", topics: found.topics } : { topics: found.topics }).eq("id", testId);
+  return found.topics;
 }
 
 /** Questions to put in the editor when the reader wasn't sure: what it found, or the text in chunks. */
@@ -148,20 +165,28 @@ export function editableQuestions(r: Parsed): EditableQuestion[] {
 
 /** Replace a test's questions with the ones the student checked in the editor. */
 export async function replaceQuestions(testId: string, uid: string, qs: EditableQuestion[]) {
-  const rows = qs
+  const { data: test } = await supabase.from("tests").select("format, title").eq("id", testId).single();
+  const kept = qs
     .filter((q) => q.stem.trim())
-    .map((q, i) => {
-      const options = q.mc ? q.options.map((o) => o.trim()).filter(Boolean).slice(0, 5) : [];
-      return { test_id: testId, owner_id: uid, number: i + 1, type: options.length >= 2 ? "mc" : "short", stem: q.stem.trim(), options, points: 1 };
-    });
+    .map((q) => ({ stem: q.stem.trim(), options: q.mc ? q.options.map((o) => o.trim()).filter(Boolean).slice(0, 5) : [] }));
+  const found = findTopics(kept, test?.title);
+  const rows = kept.map((q, i) => ({
+    test_id: testId,
+    owner_id: uid,
+    number: i + 1,
+    type: q.options.length >= 2 ? "mc" : "short",
+    stem: q.stem,
+    options: q.options,
+    points: 1,
+    topic: found.perQuestion[i],
+  }));
   const del = await supabase.from("test_questions").delete().eq("test_id", testId);
   if (del.error) throw del.error;
   if (rows.length) {
     const ins = await supabase.from("test_questions").insert(rows);
     if (ins.error) throw ins.error;
   }
-  const { data: test } = await supabase.from("tests").select("format").eq("id", testId).single();
   const mc = rows.filter((r) => r.type === "mc").length;
-  const up = await supabase.from("tests").update(questionsUpdate(test?.format, mc, rows.length)).eq("id", testId);
+  const up = await supabase.from("tests").update(questionsUpdate(test?.format, mc, rows.length, found.topics)).eq("id", testId);
   if (up.error) throw up.error;
 }

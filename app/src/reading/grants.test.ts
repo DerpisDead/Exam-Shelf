@@ -35,7 +35,7 @@ describe("the device reader writes only columns a student may write", () => {
   });
 
   it("questionsUpdate stays inside the grant", () => {
-    for (const k of Object.keys(questionsUpdate({ style: "" }, 2, 5))) expect(testsUpdate, `tests.${k}`).toContain(k);
+    for (const k of Object.keys(questionsUpdate({ style: "" }, 2, 5, ["Gas laws"]))) expect(testsUpdate, `tests.${k}`).toContain(k);
   });
 
   it("never writes the columns only the Edge Functions may write", () => {

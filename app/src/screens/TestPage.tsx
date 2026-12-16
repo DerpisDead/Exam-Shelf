@@ -7,7 +7,7 @@ import { longDate, shortDate } from "../lib/format";
 import { useUserId } from "../lib/auth";
 import { supabase, type Tables } from "../lib/supabase";
 import { versionLabel } from "../lib/version";
-import { markFailed, readStoredTest } from "../reading/run";
+import { markFailed, readStoredTest, tagLocally } from "../reading/run";
 import { Header } from "../ui/Header";
 import { Icon } from "../ui/Icon";
 import { Button, Chips, EmptyState, IconButton, Kv, Placeholder, Row } from "../ui/kit";
@@ -58,6 +58,18 @@ export function TestPage() {
   const reading = status === "reading" || status === "uploading";
   useLiveRow("tests", testId, [qk.test(testId ?? ""), qk.tests], !reading);
   const urls = useSignedUrls(pages.data?.filter((p) => p.content_type.startsWith("image/")));
+  // Tests read before the device found topics: find them from the saved questions, once per visit.
+  const tagged = useRef<string | null>(null);
+  const untagged = status === "ready" && !test.data?.topics.length && (test.data?.question_count ?? 0) > 0;
+  useEffect(() => {
+    if (!untagged || !testId || tagged.current === testId) return;
+    tagged.current = testId;
+    tagLocally(testId)
+      .then((topics) => {
+        if (topics.length) qc.invalidateQueries({ queryKey: qk.test(testId) });
+      })
+      .catch((e) => console.error("topics", e));
+  }, [untagged, testId, qc]);
 
   if (test.isPending) {
     return (
@@ -128,6 +140,7 @@ export function TestPage() {
             <div className="stack gap-2">
               <div>
                 <p className="card-h">{t.source === "typed" ? `${t.question_count ?? 0} typed questions` : t.source === "pdf" ? "PDF" : `${n} ${n === 1 ? "page" : "pages"}`}</p>
+                {t.source !== "typed" && status === "ready" && <p className="card-sub">{t.question_count ? `${t.question_count} ${t.question_count === 1 ? "question" : "questions"} read` : "No questions read"}</p>}
                 <p className="card-sub">{sourceLine(t)}</p>
               </div>
               <Button quiet sm style={{ alignSelf: "flex-start" }} onClick={() => setViewing(0)}>

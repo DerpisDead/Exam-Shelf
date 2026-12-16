@@ -44,6 +44,6 @@ export function testUpdate(r: Parsed, test: Current, status: "ready" | "reading"
 }
 
 /** The update after the student checks the questions by hand: they're the reading now, so it's ready. */
-export function questionsUpdate(format: unknown, mc: number, total: number): TestUpdate {
-  return { status: "ready", question_count: total || null, format: { ...((format as object | null) ?? {}), mc, short: total - mc } };
+export function questionsUpdate(format: unknown, mc: number, total: number, topics: string[]): TestUpdate {
+  return { status: "ready", question_count: total || null, format: { ...((format as object | null) ?? {}), mc, short: total - mc }, topics };
 }
