@@ -28,6 +28,29 @@ async function askClaude(testId: string): Promise<boolean> {
   }
 }
 
+const CLAUDE_WAIT_MS = 3 * 60_000;
+const CLAUDE_POLL_MS = 2_000;
+
+/**
+ * After asking read-test for help, wait for it to finish. If it marks the test failed (an older
+ * function with no key does exactly that) or never answers, put the test back to "ready": the
+ * device's reading is already saved, so the student still has the text and questions.
+ * Returns true if Claude's reading landed.
+ */
+async function waitForClaude(testId: string, alive: () => boolean): Promise<boolean> {
+  const until = Date.now() + CLAUDE_WAIT_MS;
+  while (Date.now() < until && alive()) {
+    await new Promise((r) => setTimeout(r, CLAUDE_POLL_MS));
+    const { data } = await supabase.from("tests").select("status").eq("id", testId).single();
+    if (data?.status === "ready") return true;
+    if (data?.status === "failed") break;
+  }
+  if (!alive()) return false;
+  const up = await supabase.from("tests").update({ status: "ready" }).eq("id", testId);
+  if (up.error) throw new Error(`mark ready: ${up.error.message}`);
+  return false;
+}
+
 /** Mark a test failed. Only `status`: a student can't write `read_error`. */
 export async function markFailed(testId: string) {
   await supabase.from("tests").update({ status: "failed" }).eq("id", testId);
@@ -62,6 +85,8 @@ export async function readTest(opts: {
   source: "scan" | "pdf";
   files: Blob[];
   onProgress?: (p: ReadProgress) => void;
+  /** Called with the device's reading when it isn't sure and Claude is being asked. */
+  onAsk?: (parsed: Parsed) => void;
   alive?: () => boolean;
 }): Promise<ReadOutcome> {
   const alive = opts.alive ?? (() => true);
@@ -75,7 +100,12 @@ export async function readTest(opts: {
   // Keep what we found while Claude takes a look, so nothing is lost if it fails.
   await save(opts.testId, opts.uid, parsed, "reading");
   if (!alive()) return { kind: "gone" };
-  if (await askClaude(opts.testId)) return { kind: "claude", parsed };
+  opts.onAsk?.(parsed);
+  if (await askClaude(opts.testId)) {
+    if (await waitForClaude(opts.testId, alive)) return { kind: "claude", parsed };
+    if (!alive()) return { kind: "gone" };
+    return { kind: "check", parsed };
+  }
   const up = await supabase.from("tests").update({ status: "ready" }).eq("id", opts.testId);
   if (up.error) throw new Error(`mark ready: ${up.error.message}`);
   return { kind: "check", parsed };
@@ -101,7 +131,8 @@ export async function readStoredTest(testId: string, uid: string, onProgress?: (
 
 /** Typed tests already have their questions. Claude adds topics when a key is set; otherwise it's ready as is. */
 export async function tagTypedTest(testId: string) {
-  if (!(await askClaude(testId))) await supabase.from("tests").update({ status: "ready" }).eq("id", testId);
+  if (await askClaude(testId)) await waitForClaude(testId, () => true);
+  else await supabase.from("tests").update({ status: "ready" }).eq("id", testId);
 }
 
 /** Questions to put in the editor when the reader wasn't sure: what it found, or the text in chunks. */

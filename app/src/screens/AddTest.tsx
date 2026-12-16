@@ -81,16 +81,20 @@ export function AddTestFlow({ classId, onClose }: { classId?: string; onClose: (
   const [fixing, setFixing] = useState<TypedQ[]>([]);
   const [fixError, setFixError] = useState<string | null>(null);
   const saved = useRef(false);
-  const closed = useRef(false);
+  // `discarded`: the draft was thrown away, so reading stops. Saving or closing after a save
+  // doesn't stop it: the reading finishes in the background and updates the saved test.
+  const discarded = useRef(false);
+  const mounted = useRef(true);
+  const readingNow = useRef(false);
   const draftRef = useRef<string | null>(null);
   const pdfInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    closed.current = false; // StrictMode mounts twice in development; the first cleanup must not stick
+    mounted.current = true; // StrictMode mounts twice in development; the first cleanup must not stick
     return () => {
-      closed.current = true;
+      mounted.current = false;
       shots.forEach((s) => URL.revokeObjectURL(s.url));
-      stopReading();
+      if (!readingNow.current) stopReading();
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -102,7 +106,10 @@ export function AddTestFlow({ classId, onClose }: { classId?: string; onClose: (
 
   async function close() {
     const id = draftRef.current;
-    closed.current = true;
+    if (id && !saved.current) {
+      discarded.current = true;
+      stopReading();
+    }
     onClose();
     if (id && !saved.current) {
       const { data } = await supabase.storage.from(BUCKET).list(`${uid}/${id}`);
@@ -169,25 +176,31 @@ export function AddTestFlow({ classId, onClose }: { classId?: string; onClose: (
   /** Read the pages on this device while the student fills in the details. */
   async function read(id: string, kind: "scan" | "pdf", files: Blob[]) {
     setProgress(null);
+    readingNow.current = true;
     try {
       const out = await readTest({
         testId: id,
         uid,
         source: kind,
         files,
-        alive: () => !closed.current,
+        alive: () => !discarded.current,
         onProgress: ({ page, pages }) => setProgress(pages > 1 ? `Reading page ${page} of ${pages}.` : null),
+        onAsk: (parsed) => {
+          setFound(detectedFrom(parsed));
+          setCheck({ qs: editableQuestions(parsed), when: "if-failed" });
+        },
       });
       if (out.kind === "gone") return;
       setFound(detectedFrom(out.parsed));
-      if (out.kind === "check") setCheck({ qs: editableQuestions(out.parsed), when: "now" });
-      if (out.kind === "claude") setCheck({ qs: editableQuestions(out.parsed), when: "if-failed" });
+      setCheck(out.kind === "check" ? { qs: editableQuestions(out.parsed), when: "now" } : null);
     } catch (e) {
       console.error("read", e);
-      if (!closed.current) await markFailed(id);
+      if (!discarded.current) await markFailed(id);
     } finally {
+      readingNow.current = false;
       setProgress(null);
-      qc.invalidateQueries({ queryKey: qk.test(id) });
+      if (!mounted.current) stopReading();
+      qc.invalidateQueries({ queryKey: qk.tests });
     }
   }
 
