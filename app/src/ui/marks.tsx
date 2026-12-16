@@ -1,5 +1,6 @@
 // Results motion: a score that rolls up like a counter, and the pen marks a teacher would make.
 import { useLayoutEffect, useRef, useState } from "react";
+import { cue } from "../lib/feedback";
 import { animate, drawStroke, EASE_OUT, reducedMotion } from "../lib/motion";
 
 /** The score as text, with a rolling counter laid over it the first time it shows. */
@@ -71,5 +72,40 @@ export function PenStrike({ delay = 100 }: { delay?: number }) {
     <svg className="pen pen--strike" viewBox="0 0 46 14" preserveAspectRatio="none" aria-hidden="true">
       <path ref={ref} pathLength={1} d="M2 10 C 14 7, 30 5, 44 3" />
     </svg>
+  );
+}
+
+/**
+ * A teacher's rubber stamp pressed beside the score: "Perfect" for every question right, "New best"
+ * when this set beats your best in the class. It drops in from above, lands with a knock, and the
+ * ink spreads a little as it lifts.
+ */
+export function Stamp({ label, delay = 1000 }: { label: string; delay?: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    animate(
+      ref.current,
+      [
+        { opacity: 0, transform: "rotate(-16deg) scale(1.9)" },
+        { opacity: 1, transform: "rotate(-9deg) scale(0.94)", offset: 0.55 },
+        { opacity: 1, transform: "rotate(-8deg) scale(1)" },
+      ],
+      { duration: 520, delay, easing: "cubic-bezier(0.5, 0, 0.75, 0)", fill: "backwards" },
+    );
+    animate(ref.current?.querySelector(".stamp__ink"), [{ opacity: 0.6, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.5)" }], {
+      duration: 600,
+      delay: delay + 290,
+      easing: EASE_OUT,
+      fill: "both",
+    });
+    // Sound and buzz need a tap first; landing here straight from a link stays silent.
+    const active = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive ?? true;
+    if (active) cue("land", reducedMotion() ? delay * 0.3 : delay + 290);
+  }, [delay]);
+  return (
+    <span className="stamp" ref={ref}>
+      <span className="stamp__ink" aria-hidden="true" />
+      {label}
+    </span>
   );
 }

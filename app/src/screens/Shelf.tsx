@@ -1,6 +1,8 @@
 // Screen 02: the shelf. Resume row, recent tests, classes, and search across titles and question text.
 import { useQuery } from "@tanstack/react-query";
-import { useDeferredValue, useEffect, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { animate, EASE_OUT, viewTransition } from "../lib/motion";
 import { Link } from "react-router-dom";
 import { useAttempts, useClasses, useProfile, useSets, useTests, type ClassRow } from "../data/queries";
 import { metaDate, pad2, plural } from "../lib/format";
@@ -17,7 +19,9 @@ export function Shelf() {
   const tests = useTests();
   const classes = useClasses();
   const [searching, setSearching] = useState(false);
-  if (searching) return <Search onDone={() => setSearching(false)} />;
+  // The search pill in the header grows into the search screen's field, and shrinks back on Cancel.
+  const openSearch = (on: boolean) => void viewTransition(on ? "search" : "search-back", () => flushSync(() => setSearching(on)));
+  if (searching) return <Search onDone={() => openSearch(false)} />;
   // What is on the shelf, said plainly. Empty until both lists load, so the line never flickers.
   const nTests = tests.data?.length ?? 0;
   const nClasses = classes.data?.length ?? 0;
@@ -25,7 +29,7 @@ export function Shelf() {
   return (
     <div>
       <ShelfHeader name={profile.data?.first_name ?? ""} sub={sub} classes={classes.data}>
-        <button type="button" className="es-search es-search--on-header" onClick={() => setSearching(true)} style={{ width: "100%", border: 0, cursor: "text", textAlign: "left" }}>
+        <button type="button" className="es-search es-search--on-header" onClick={() => openSearch(true)} style={{ width: "100%", border: 0, cursor: "text", textAlign: "left" }}>
           <Icon name="search" />
           <span className="es-search__text">
             <span style={{ font: "400 15px/20px var(--font-sans)" }}>Search your shelf</span>
@@ -50,6 +54,22 @@ function ShelfBody() {
   const add = useAddTest();
   const [editing, setEditing] = useState<ClassRow | "new" | null>(null);
   const [showAll, setShowAll] = useState(false);
+  const rail = useRef<HTMLDivElement>(null);
+  const ready = !!tests.data?.length;
+  // Once a session, the recent tests are dealt onto the shelf from the right, like cards from a deck.
+  useLayoutEffect(() => {
+    if (!ready || !rail.current || sessionStorage.getItem("es-dealt") || document.documentElement.dataset.vt) return;
+    sessionStorage.setItem("es-dealt", "1");
+    rail.current.querySelectorAll<HTMLElement>(".es-test").forEach((card, i) => {
+      if (i > 5) return;
+      animate(card, [{ opacity: 0, transform: "translateX(56px) rotate(2.5deg)" }, { opacity: 1, transform: "none" }], {
+        duration: 560,
+        delay: 260 + i * 70 - i * i * 4,
+        easing: EASE_OUT,
+        fill: "backwards",
+      });
+    });
+  }, [ready]);
 
   if (tests.isPending || classes.isPending) {
     return (
@@ -122,7 +142,7 @@ function ShelfBody() {
         <div className="shelf-cols">
           <div>
             <Section title="Recent tests" sub="Latest first" link={list.length > 8 ? <SectionLink onClick={() => setShowAll(!showAll)}>{showAll ? "Show fewer" : "View all"}</SectionLink> : undefined} />
-            <div className="es-rail">
+            <div className="es-rail" ref={rail}>
               {(showAll ? list : list.slice(0, 8)).map((t) => (
                 <TestCard key={t.id} test={t} cls={byId.get(t.class_id ?? "")} />
               ))}
@@ -159,7 +179,7 @@ function Search({ onDone }: { onDone: () => void }) {
   return (
     <div className="page--bare">
       <div className="hdr-pad" style={{ padding: "max(var(--space-4), env(safe-area-inset-top)) var(--space-5) 0", display: "flex", gap: "var(--space-3)", alignItems: "center" }}>
-        <label className="es-search" style={{ flex: 1, height: 52 }}>
+        <label className="es-search search-field" style={{ flex: 1, height: 52 }}>
           <Icon name="search" />
           <span className="es-search__text">
             <input
@@ -216,7 +236,7 @@ function Search({ onDone }: { onDone: () => void }) {
                 {results.data.map((r, i) => {
                   const c = byId.get(r.class_id);
                   return (
-                    <Link key={`${r.test_id}-${r.question_number}-${i}`} className="result" to={`/test/${r.test_id}`}>
+                    <Link key={`${r.test_id}-${r.question_number}-${i}`} className="result" to={`/test/${r.test_id}`} style={{ ["--i" as string]: Math.min(i, 8) }}>
                       <MiniPaper color={c?.color ?? "cobalt"} />
                       <span style={{ flex: 1, minWidth: 0 }}>
                         <span className="result__title" style={{ display: "block" }}>{r.title || "Untitled test"}</span>

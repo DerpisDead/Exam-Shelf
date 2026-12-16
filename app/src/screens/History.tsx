@@ -1,5 +1,6 @@
 // Screen 10: practice history. Scores over time per class, weak topics, and every finished set.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { animate, drawStroke, EASE_OUT } from "../lib/motion";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAttempts, useClasses, useSets, useTallies, type AttemptRow, type SetRow } from "../data/queries";
 import { metaDate, pct, plural, shortDate } from "../lib/format";
@@ -221,16 +222,44 @@ function Chart({ points, best, on, setOn }: { points: Pt[]; best: Pt; on: string
   });
   const label = points.map((p) => `${shortDate(p.a.submitted_at)}, ${Math.round(p.v)} percent`).join("; ");
 
+  // The line draws itself left to right; each point pops as the pen reaches it, then the numbers show.
+  const svg = useRef<SVGSVGElement>(null);
+  const series = points.map((p) => p.a.id).join();
+  useLayoutEffect(() => {
+    const root = svg.current;
+    if (!root) return;
+    const DRAW = 900;
+    drawStroke(root.querySelector<SVGPathElement>(".line"), DRAW, 120, "cubic-bezier(0.5, 0, 0.3, 1)");
+    animate(root.querySelector(".area"), [{ opacity: 0, clipPath: "inset(0 100% 0 0)" }, { opacity: 1, clipPath: "inset(0 0 0 0)" }], { duration: DRAW, delay: 120, easing: "cubic-bezier(0.5, 0, 0.3, 1)", fill: "backwards" });
+    const n = Math.max(1, points.length - 1);
+    root.querySelectorAll(".pt").forEach((pt, i) =>
+      animate(pt, [{ opacity: 0, transform: "scale(0.2)" }, { opacity: 1, transform: "scale(1.35)", offset: 0.6 }, { opacity: 1, transform: "none" }], {
+        duration: 360,
+        delay: 120 + DRAW * (i / n) * 0.92,
+        easing: EASE_OUT,
+        fill: "backwards",
+      }),
+    );
+    root.querySelectorAll(".lbl").forEach((t) => animate(t, [{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 300, delay: 120 + DRAW, easing: EASE_OUT, fill: "backwards" }));
+  }, [series]); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
     <div ref={box}>
-      <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="group" aria-label={`Practice scores: ${label}`}>
+      <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="group" aria-label={`Practice scores: ${label}`} ref={svg}>
+        <defs>
+          <linearGradient id="chart-area" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0" stopColor="currentColor" stopOpacity="0.14" />
+            <stop offset="1" stopColor="currentColor" stopOpacity="0" />
+          </linearGradient>
+        </defs>
         {lines.map((g) => (
           <g key={g}>
             <line className="grid" x1={L} x2={W - R} y1={y(g)} y2={y(g)} />
             <text x={0} y={y(g) + 3}>{g}%</text>
           </g>
         ))}
-        <polyline className="line" points={points.map((p, i) => `${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join(" ")} />
+        <polygon className="area" fill="url(#chart-area)" points={`${x(0).toFixed(1)},${y(lo).toFixed(1)} ${points.map((p, i) => `${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join(" ")} ${x(lastI).toFixed(1)},${y(lo).toFixed(1)}`} />
+        <polyline className="line" pathLength={1} points={points.map((p, i) => `${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join(" ")} />
         {points.map((p, i) => (
           <circle
             key={p.a.id}

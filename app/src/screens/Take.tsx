@@ -1,12 +1,13 @@
 // Screen 08: taking a practice set. One question at a time; every answer saves as it changes.
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { Navigate, useParams } from "react-router-dom";
 import { useNavigate } from "../lib/nav";
 import { qk, useAttemptBundle, useClasses, type AttemptBundle } from "../data/queries";
 import { useUserId } from "../lib/auth";
 import { clock, joinAnd, pad2, plural } from "../lib/format";
 import { callFunction, supabase } from "../lib/supabase";
+import { animate, EASE_OUT } from "../lib/motion";
 import { Icon } from "../ui/Icon";
 import { Button, IconButton, Placeholder } from "../ui/kit";
 import { Sheet } from "../ui/Sheet";
@@ -60,6 +61,19 @@ function TakeInner({ b }: { b: AttemptBundle }) {
   const leftRef = useRef(left);
   leftRef.current = left;
   const hiddenAt = useRef<number | null>(null);
+
+  // A new question slides in from the side you are heading: next from the right, back from the left.
+  const qRef = useRef<HTMLDivElement>(null);
+  const shownIdx = useRef(idx);
+  useLayoutEffect(() => {
+    const dir = Math.sign(idx - shownIdx.current);
+    shownIdx.current = idx;
+    if (!dir) return;
+    animate(qRef.current, [{ opacity: 0, transform: `translateX(${dir * 28}px)`, filter: "blur(3px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }], {
+      duration: 320,
+      easing: EASE_OUT,
+    });
+  }, [idx]);
 
   const q = qs[idx];
   const opts = (Array.isArray(q?.options) ? q.options : []) as string[];
@@ -251,7 +265,7 @@ function TakeInner({ b }: { b: AttemptBundle }) {
           <div className="progress" role="progressbar" aria-valuenow={pctDone} aria-valuemin={0} aria-valuemax={100} aria-label={`${answered} of ${total} answered`}>
             <i style={{ width: `${pctDone}%` }} />
           </div>
-          <div className="es-q">
+          <div className="es-q" ref={qRef}>
             <span className="es-q__count">{counter}</span>
             <h1 className="es-q__stem" style={{ font: "400 17px/25px var(--font-sans)" }}>{q.stem}</h1>
             {q.type === "mc" ? (

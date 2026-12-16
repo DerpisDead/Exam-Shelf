@@ -4,6 +4,7 @@ import type { MouseEvent } from "react";
 import { flushSync } from "react-dom";
 import { Link, useNavigate, type NavigateFunction } from "react-router-dom";
 import { until, viewTransition } from "../lib/motion";
+import { useTilt } from "../lib/tilt";
 import type { ClassRow, TestRow } from "../data/queries";
 import { colorVar } from "../lib/classes";
 import { metaDate } from "../lib/format";
@@ -138,10 +139,12 @@ export function paperBack(navigate: NavigateFunction, testId: string) {
 
 export function TestCard({ test, cls }: { test: TestRow; cls?: ClassRow }) {
   const open = usePaperOpen(test.id);
+  const tilt = useTilt();
   const reading = scoreLabel(test);
   const aria = [test.title, test.teacher, test.best_percent != null ? `best ${Math.round(test.best_percent)}%` : "not taken"].filter(Boolean).join(", ");
   return (
-    <Link className="es-card es-test es-press" to={`/test/${test.id}`} aria-label={aria} onClick={open} data-vt-own="">
+    <Link className="es-card es-test es-press" to={`/test/${test.id}`} aria-label={aria} onClick={open} data-vt-own="" {...tilt}>
+      <span className="es-test__glare" aria-hidden="true" />
       <div className="es-test__art" data-paper={test.id}>
         <TestPaper test={test} cls={cls} />
       </div>

@@ -208,3 +208,101 @@ html[data-vt^="tab"] .es-tabbar.glass { -webkit-backdrop-filter: none; backdrop-
   .hdr-art__book:has(+ .hdr-art__book:hover) { transform: rotate(-2deg); }
   .hdr-art__book:hover + .hdr-art__book { transform: rotate(2deg); }
 }
+
+/* ===================== shelf ===================== */
+/* Test cards lean toward the pointer with a soft light following it (lib/tilt.ts). */
+.es-test { position: relative; }
+.es-test__glare { position: absolute; inset: 0; z-index: 2; border-radius: inherit; pointer-events: none; opacity: var(--glare, 0);
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 255, 255, 0.55), transparent 55%); mix-blend-mode: soft-light; }
+[data-theme="dark"] .es-test__glare { background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 255, 255, 0.1), transparent 55%); mix-blend-mode: normal; }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .es-test { transition: box-shadow 260ms var(--ease-out); transform-style: preserve-3d; }
+  .es-test:hover { transform: none; box-shadow: 0 18px 40px rgba(17, 17, 19, 0.12); }
+  [data-theme="dark"] .es-test:hover { box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5); }
+}
+
+/* Search: the header's search pill grows into the search field; Cancel shrinks it back. */
+html[data-vt^="search"] .es-search--on-header, html[data-vt^="search"] .search-field { view-transition-name: search-field; }
+html[data-vt^="search"]::view-transition-group(search-field) { animation-duration: 380ms; animation-timing-function: var(--ease-drawer); }
+html[data-vt^="search"]::view-transition-old(search-field), html[data-vt^="search"]::view-transition-new(search-field) { height: 100%; animation-duration: 220ms; }
+html[data-vt="search"]::view-transition-old(root) { animation: vt-fade-out 180ms ease-out both; }
+html[data-vt="search"]::view-transition-new(root) { animation: vt-settle 320ms var(--ease-out) 120ms both; }
+html[data-vt="search-back"]::view-transition-old(root) { animation: vt-fade-out 140ms ease-out both; }
+html[data-vt="search-back"]::view-transition-new(root) { animation: vt-fade-in 260ms ease-out 80ms both; }
+/* Results arrive one after another. */
+.result { animation: rise-in 360ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 40ms); }
+@keyframes rise-in { from { opacity: 0; transform: translateY(8px); } }
+
+/* ===================== taking a test ===================== */
+/* The chosen answer fills with ink outward from its letter, like a pen bubble being filled in. */
+.es-option { position: relative; isolation: isolate; overflow: hidden; }
+.es-option:not([data-result])::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--action); pointer-events: none;
+  clip-path: circle(0px at 28px 50%); transition: clip-path 220ms var(--ease-out); }
+.es-option[aria-checked="true"]:not([data-result]) { background: var(--surface); transition: color 160ms ease 110ms, border-color 200ms ease, transform var(--duration-press) var(--ease-out); }
+.es-option[aria-checked="true"]:not([data-result])::before { clip-path: circle(140% at 28px 50%); transition: clip-path 460ms var(--ease-out-soft); }
+.es-option[aria-checked="true"] .es-option__key { animation: key-pop 420ms var(--spring, var(--ease-out)); }
+@keyframes key-pop { 0% { transform: scale(0.82); } 100% { transform: none; } }
+.progress > i { transition: width 520ms var(--ease-out-soft); box-shadow: 0 0 10px color-mix(in srgb, var(--action) 30%, transparent); }
+.qgrid button { transition: background-color 200ms ease, color 200ms ease, transform var(--duration-press) var(--ease-out); }
+.qgrid button:active { transform: scale(0.94); }
+.timer-chip { transition: background-color 300ms ease, color 300ms ease, border-color 300ms ease; }
+.timer-chip[data-low] { animation: timer-alert 1.4s var(--ease-out) 1; }
+@keyframes timer-alert { 0%, 40% { transform: scale(1.08); } 20%, 60% { transform: scale(1); } }
+
+/* ===================== results ===================== */
+.score-line { position: relative; }
+.stamp { position: relative; display: inline-flex; align-items: center; height: 30px; padding: 0 var(--space-3); margin-left: var(--space-1); align-self: center;
+  border: 2px solid #6fd29d; border-radius: 8px; color: #6fd29d; font: 500 12px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase;
+  transform: rotate(-8deg); box-shadow: inset 0 0 0 1px rgba(111, 210, 157, 0.25); }
+.stamp__ink { position: absolute; inset: -2px; border-radius: 8px; border: 2px solid #6fd29d; opacity: 0; pointer-events: none; }
+
+/* ===================== history chart ===================== */
+.chart { color: var(--ink); }
+.chart .pt { transform-box: fill-box; transform-origin: center; transition: r 160ms var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .chart .pt:hover { r: 6; } }
+
+/* ===================== small touches ===================== */
+/* Focus rings close in on the control instead of appearing at once. */
+:focus-visible { animation: focus-in 220ms var(--ease-out); }
+@keyframes focus-in { from { outline-offset: 7px; outline-color: transparent; } }
+/* Text links: the underline rises into place as it inks in. */
+@media (hover: hover) and (pointer: fine) {
+  .es-link { text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 7px; text-decoration-thickness: 1px;
+    transition: color 160ms ease, text-decoration-color 200ms ease, text-underline-offset 240ms var(--ease-out); }
+  .es-link:hover { text-decoration-color: currentColor; text-underline-offset: 3px; }
+}
+/* Rows give a little under the finger. */
+.es-row:active, .classrow:active, .testrow:active, .result:active { transform: scale(0.985); }
+.classrow, .testrow, .result { transition: background-color var(--duration-press) ease, transform var(--duration-press) var(--ease-out); }
+/* The switch's knob stretches while pressed, the way a real toggle squashes under a thumb. */
+.es-switch::after { transition: transform 260ms var(--spring, var(--ease-out)), width 160ms var(--ease-out); }
+.es-switch:active::after { width: 25px; }
+.es-switch:checked:active::after { transform: translateX(13px); }
+/* Ink buttons catch a sweep of light when the pointer arrives (laptop). */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .es-btn:not(.es-btn--quiet) { position: relative; overflow: hidden; isolation: isolate; }
+  .es-btn:not(.es-btn--quiet)::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; transform: translateX(-110%);
+    background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.16) 50%, transparent 70%); }
+  [data-theme="dark"] .es-btn:not(.es-btn--quiet)::after { background: linear-gradient(105deg, transparent 30%, rgba(17, 17, 19, 0.1) 50%, transparent 70%); }
+  .es-btn:not(.es-btn--quiet):not([aria-disabled="true"]):hover::after { transform: translateX(110%); transition: transform 760ms var(--ease-out); }
+}
+/* Empty states: the icon settles in once. */
+.es-empty__icon { animation: empty-in 520ms var(--ease-out-soft) 120ms both; }
+@keyframes empty-in { from { opacity: 0; transform: scale(0.8) rotate(-8deg); } }
+/* Practice card's paper lifts when pointed at, like a test card's. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .es-practice .es-paper { transition: transform 240ms var(--ease-out), box-shadow 240ms var(--ease-out); }
+  .es-practice:hover .es-paper { transform: translateY(-6px) rotate(-2deg); box-shadow: 0 18px 30px rgba(17, 17, 19, 0.18); }
+}
+
+/* ===================== reduced motion: fades only ===================== */
+@media (prefers-reduced-motion: reduce) {
+  .result, .es-empty__icon, .timer-chip[data-low], .es-option[aria-checked="true"] .es-option__key, :focus-visible { animation: none; }
+  .es-option:not([data-result])::before, .es-option[aria-checked="true"]:not([data-result])::before { transition: none; }
+  .glassbar__bar, .glassbar__title, .glassbar[data-on] .glassbar__bar, .glassbar[data-on] .glassbar__title { transform: none; transition: opacity 160ms ease; }
+  .toast, .toast[data-state="closed"] { transform: none; }
+  .es-row:active, .classrow:active, .testrow:active, .result:active, .chips--liquid > .es-chip:active, .seg button:active { transform: none; }
+  .add-disc .es-icon, .es-tabbar .es-tab .es-icon, .hdr-art__book, .progress > i, .es-switch::after { transition: none; }
+}
+/* The search field draws its ring on the rounded pill; the input inside must not add a square one. */
+.es-search input:focus-visible { outline: none; animation: none; }

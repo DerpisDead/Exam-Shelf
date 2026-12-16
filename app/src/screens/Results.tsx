@@ -7,7 +7,7 @@ import { pct, plural } from "../lib/format";
 import { Header } from "../ui/Header";
 import { Button, EmptyState, Kv, Placeholder, Section, TopicRow } from "../ui/kit";
 import { fillMeters } from "../lib/motion";
-import { RollingScore } from "../ui/marks";
+import { RollingScore, Stamp } from "../ui/marks";
 import { Dock } from "../ui/Shell";
 import { fmtPts } from "./Practice";
 import { ReviewPanel } from "./Review";
@@ -79,6 +79,10 @@ export function Results() {
   const classAttempts = (attempts.data ?? []).filter((x) => x.status === "graded" && setIds.has(x.set_id) && x.percent != null);
   const best = classAttempts.reduce((m, x) => Math.max(m, Number(x.percent)), 0);
   const avg = classAttempts.length ? classAttempts.reduce((n, x) => n + Number(x.percent), 0) / classAttempts.length : null;
+  // Earlier sets only: a stamp says this one beat them.
+  const before = classAttempts.filter((x) => x.id !== a.id && new Date(x.submitted_at ?? 0) < new Date(a.submitted_at ?? 0));
+  const prevBest = before.reduce((m, x) => Math.max(m, Number(x.percent)), -1);
+  const stamp = grading || a.percent == null ? null : perfect ? "Perfect" : before.length > 0 && Number(a.percent) > prevBest ? "New best" : null;
 
   const scoreLine = grading ? (
     <div className="score-line" aria-live="polite">
@@ -89,6 +93,7 @@ export function Results() {
     <div className="score-line" aria-label={`${Math.round(Number(a.percent))} percent, ${fmtPts(a.points ?? 0)} of ${fmtPts(a.max_points ?? 0)}`}>
       <b>{a.percent == null ? pct(a.percent) : <RollingScore percent={Number(a.percent)} />}</b>
       <span>{fmtPts(a.points ?? 0)} of {fmtPts(a.max_points ?? 0)}</span>
+      {stamp && <Stamp label={stamp} />}
     </div>
   );
 
