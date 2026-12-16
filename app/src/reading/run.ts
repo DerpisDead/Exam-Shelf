@@ -1,6 +1,7 @@
 // Reads a test on the student's device and saves what it found, the same way the read-test
 // Edge Function does. Claude is asked only when the free reader isn't sure and a key is set.
 import { supabase } from "../lib/supabase";
+import { questionsUpdate, testUpdate } from "./columns";
 import { readImages, readPdf, type ReadProgress } from "./extract";
 import { parseTest, type Parsed } from "./parse";
 
@@ -27,38 +28,28 @@ async function askClaude(testId: string): Promise<boolean> {
   }
 }
 
-/** Write a reading to the test, its pages and its questions. A value the student already saved is kept. */
-async function save(testId: string, uid: string, source: string, r: Parsed, status: "ready" | "reading") {
-  const { data: test } = await supabase.from("tests").select("saved, title, taken_on, teacher, question_count").eq("id", testId).single();
-  if (!test) return false;
-  const detected = { title: r.title, taken_on: r.taken_on, kind: r.kind, course: r.course, teacher: r.teacher, question_count: r.questions.length || null };
-  const update: Record<string, unknown> = {
-    detected,
-    topics: r.topics,
-    format: r.format,
-    body_text: r.pages.map((p) => p.text).join("\n\n").slice(0, 200_000),
-    status,
-    read_error: null,
-  };
-  if (!test.question_count && r.questions.length) update.question_count = r.questions.length;
-  if (test.saved) {
-    if (!test.title && r.title) update.title = r.title;
-    if (!test.taken_on && r.taken_on) update.taken_on = r.taken_on;
-    if (!test.teacher && r.teacher) update.teacher = r.teacher;
-  }
+/** Mark a test failed. Only `status`: a student can't write `read_error`. */
+export async function markFailed(testId: string) {
+  await supabase.from("tests").update({ status: "failed" }).eq("id", testId);
+}
 
-  // A PDF is stored as one file (page 1), so its whole text goes there.
-  const pageRows = source === "pdf" ? [{ page_no: 1, text: update.body_text as string, unreadable: r.pages.every((p) => p.unreadable) }] : r.pages;
-  for (const p of pageRows) await supabase.from("test_pages").update({ ocr_text: p.text, unreadable: p.unreadable }).eq("test_id", testId).eq("page_no", p.page_no);
-
-  await supabase.from("test_questions").delete().eq("test_id", testId);
+/**
+ * Write a reading to the test and its questions. Throws if any write is refused, so the caller
+ * can mark the test failed instead of leaving it on "Reading…". Page text goes in
+ * `tests.body_text`: students can't update `test_pages`.
+ */
+async function save(testId: string, uid: string, r: Parsed, status: "ready" | "reading") {
+  const { data: test, error: readErr } = await supabase.from("tests").select("saved, title, taken_on, teacher, question_count").eq("id", testId).single();
+  if (readErr || !test) throw new Error(`read test: ${readErr?.message ?? "missing"}`);
+  const del = await supabase.from("test_questions").delete().eq("test_id", testId);
+  if (del.error) throw new Error(`clear questions: ${del.error.message}`);
   if (r.questions.length) {
-    const { error } = await supabase.from("test_questions").insert(r.questions.map((q) => ({ ...q, test_id: testId, owner_id: uid, topic: null })));
-    if (error) return false;
+    const ins = await supabase.from("test_questions").insert(r.questions.map((q) => ({ ...q, test_id: testId, owner_id: uid, topic: null })));
+    if (ins.error) throw new Error(`save questions: ${ins.error.message}`);
   }
   // Update the test last: its status is what the details sheet waits on.
-  const { error } = await supabase.from("tests").update(update as never).eq("id", testId);
-  return !error;
+  const up = await supabase.from("tests").update(testUpdate(r, test, status)).eq("id", testId);
+  if (up.error) throw new Error(`save test: ${up.error.message}`);
 }
 
 /**
@@ -78,14 +69,15 @@ export async function readTest(opts: {
   const parsed = parseTest(pages);
   if (!alive()) return { kind: "gone" };
   if (parsed.confident) {
-    if (!(await save(opts.testId, opts.uid, opts.source, parsed, "ready"))) throw new Error("save");
+    await save(opts.testId, opts.uid, parsed, "ready");
     return { kind: "saved", parsed };
   }
   // Keep what we found while Claude takes a look, so nothing is lost if it fails.
-  if (!(await save(opts.testId, opts.uid, opts.source, parsed, "reading"))) throw new Error("save");
+  await save(opts.testId, opts.uid, parsed, "reading");
   if (!alive()) return { kind: "gone" };
   if (await askClaude(opts.testId)) return { kind: "claude", parsed };
-  await supabase.from("tests").update({ status: "ready" }).eq("id", opts.testId);
+  const up = await supabase.from("tests").update({ status: "ready" }).eq("id", opts.testId);
+  if (up.error) throw new Error(`mark ready: ${up.error.message}`);
   return { kind: "check", parsed };
 }
 
@@ -137,10 +129,8 @@ export async function replaceQuestions(testId: string, uid: string, qs: Editable
     const ins = await supabase.from("test_questions").insert(rows);
     if (ins.error) throw ins.error;
   }
-  const { data: test } = await supabase.from("tests").select("detected, format").eq("id", testId).single();
+  const { data: test } = await supabase.from("tests").select("format").eq("id", testId).single();
   const mc = rows.filter((r) => r.type === "mc").length;
-  const detected = { ...((test?.detected as object | null) ?? {}), question_count: rows.length || null };
-  const format = { ...((test?.format as object | null) ?? {}), mc, short: rows.length - mc };
-  const up = await supabase.from("tests").update({ question_count: rows.length || null, detected, format }).eq("id", testId);
+  const up = await supabase.from("tests").update(questionsUpdate(test?.format, mc, rows.length)).eq("id", testId);
   if (up.error) throw up.error;
 }

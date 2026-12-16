@@ -8,7 +8,8 @@ import { useUserId } from "../lib/auth";
 import { todayISO } from "../lib/format";
 import { supabase } from "../lib/supabase";
 import { stopReading } from "../reading/extract";
-import { editableQuestions, readTest, replaceQuestions, tagTypedTest, type EditableQuestion } from "../reading/run";
+import { detectedFrom, type Detected as ReadDetails } from "../reading/columns";
+import { editableQuestions, markFailed, readTest, replaceQuestions, tagTypedTest, type EditableQuestion } from "../reading/run";
 import { Icon } from "../ui/Icon";
 import { Button, Chip, Chips, Disc, Field, IconButton } from "../ui/kit";
 import { Sheet } from "../ui/Sheet";
@@ -73,7 +74,10 @@ export function AddTestFlow({ classId, onClose }: { classId?: string; onClose: (
   const [busy, setBusy] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [progress, setProgress] = useState<string | null>(null);
-  const [check, setCheck] = useState<TypedQ[] | null>(null);
+  // Questions the reader wasn't sure of. "now": no Claude, so the student checks them.
+  // "if-failed": Claude was asked; offer them only if Claude's reading fails.
+  const [check, setCheck] = useState<{ qs: TypedQ[]; when: "now" | "if-failed" } | null>(null);
+  const [found, setFound] = useState<ReadDetails | null>(null);
   const [fixing, setFixing] = useState<TypedQ[]>([]);
   const [fixError, setFixError] = useState<string | null>(null);
   const saved = useRef(false);
@@ -174,10 +178,13 @@ export function AddTestFlow({ classId, onClose }: { classId?: string; onClose: (
         alive: () => !closed.current,
         onProgress: ({ page, pages }) => setProgress(pages > 1 ? `Reading page ${page} of ${pages}.` : null),
       });
-      if (out.kind === "check") setCheck(editableQuestions(out.parsed));
+      if (out.kind === "gone") return;
+      setFound(detectedFrom(out.parsed));
+      if (out.kind === "check") setCheck({ qs: editableQuestions(out.parsed), when: "now" });
+      if (out.kind === "claude") setCheck({ qs: editableQuestions(out.parsed), when: "if-failed" });
     } catch (e) {
       console.error("read", e);
-      if (!closed.current) await supabase.from("tests").update({ status: "failed", read_error: "We couldn't read these pages. Fill in the details and the test still saves." }).eq("id", id);
+      if (!closed.current) await markFailed(id);
     } finally {
       setProgress(null);
       qc.invalidateQueries({ queryKey: qk.test(id) });
@@ -190,6 +197,8 @@ export function AddTestFlow({ classId, onClose }: { classId?: string; onClose: (
     setFixError(null);
     try {
       await replaceQuestions(draftId, uid, fixing);
+      const n = fixing.filter((q) => q.stem.trim()).length;
+      setFound((f) => f && { ...f, question_count: n || null });
       setCheck(null);
       setStage("details");
       qc.invalidateQueries({ queryKey: qk.test(draftId) });
@@ -272,9 +281,10 @@ export function AddTestFlow({ classId, onClose }: { classId?: string; onClose: (
         pages={source === "scan" ? shots.length : source === "typed" ? typed.filter((q) => q.stem.trim()).length : 0}
         classId={classId}
         progress={progress}
-        needsCheck={!!check}
+        found={found}
+        check={check?.when ?? null}
         onCheck={() => {
-          setFixing(check ?? []);
+          setFixing(check?.qs ?? []);
           setStage("fix");
         }}
         onBack={close}
@@ -607,7 +617,8 @@ function DetailsSheet({
   pages,
   classId,
   progress,
-  needsCheck,
+  found,
+  check,
   onCheck,
   onBack,
   onSaved,
@@ -617,7 +628,9 @@ function DetailsSheet({
   pages: number;
   classId?: string;
   progress?: string | null;
-  needsCheck?: boolean;
+  /** What the device reader found; the server's `detected` wins when Claude read the test. */
+  found?: ReadDetails | null;
+  check?: "now" | "if-failed" | null;
   onCheck?: () => void;
   onBack: () => void;
   onSaved: () => void;
@@ -641,8 +654,9 @@ function DetailsSheet({
   const [error, setError] = useState<{ field: string; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const detected = (test.data?.detected ?? null) as Detected | null;
+  const detected = (test.data?.detected as Detected | null | undefined) ?? found ?? null;
   const reading = status === "uploading" || status === "reading";
+  const needsCheck = check === "now" || (check === "if-failed" && status === "failed");
 
   // Fill fields Claude read, but never overwrite what the student already typed.
   useEffect(() => {
@@ -673,10 +687,10 @@ function DetailsSheet({
           : source === "pdf"
             ? "Reading your PDF. You can fill this in now."
             : `Reading your ${pages} ${pages === 1 ? "page" : "pages"}. You can fill this in now.`
-        : status === "failed"
-          ? "We couldn't read the pages. Fill these in and the test still saves."
-          : needsCheck
-            ? "Read your pages, but some questions or choices were hard to read."
+        : needsCheck
+          ? "Read your pages, but some questions or choices were hard to read."
+          : status === "failed"
+            ? "We couldn't read the pages. Fill these in and the test still saves."
             : source === "pdf"
             ? "Read from your PDF. Check it before you save."
             : `Read from your ${pages} ${pages === 1 ? "page" : "pages"}. Check it before you save.`;

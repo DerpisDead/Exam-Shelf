@@ -6,7 +6,7 @@ import { qk, useClasses, useLiveRow, useTest, useTestPages, type TestRow } from 
 import { longDate, shortDate } from "../lib/format";
 import { useUserId } from "../lib/auth";
 import { supabase, type Tables } from "../lib/supabase";
-import { readStoredTest } from "../reading/run";
+import { markFailed, readStoredTest } from "../reading/run";
 import { Header } from "../ui/Header";
 import { Icon } from "../ui/Icon";
 import { Button, Chips, EmptyState, IconButton, Kv, Placeholder, Row } from "../ui/kit";
@@ -89,7 +89,7 @@ export function TestPage() {
       const out = await readStoredTest(t.id, uid);
       if (out.kind === "check") toast({ text: "Read the pages, but some questions may have run together." });
     } catch {
-      await supabase.from("tests").update({ status: "failed", read_error: "We couldn't read these pages." }).eq("id", t.id);
+      await markFailed(t.id);
     }
     qc.invalidateQueries({ queryKey: qk.test(t.id) });
   }
