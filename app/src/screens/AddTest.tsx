@@ -7,6 +7,7 @@ import { qk, useClasses, useLiveRow, useTest, type ClassRow } from "../data/quer
 import { useUserId } from "../lib/auth";
 import { todayISO } from "../lib/format";
 import { supabase } from "../lib/supabase";
+import { versionLabel } from "../lib/version";
 import { stopReading } from "../reading/extract";
 import { detectedFrom, type Detected as ReadDetails } from "../reading/columns";
 import { editableQuestions, markFailed, readTest, replaceQuestions, tagTypedTest, type EditableQuestion } from "../reading/run";
@@ -78,6 +79,7 @@ export function AddTestFlow({ classId, onClose }: { classId?: string; onClose: (
   // "if-failed": Claude was asked; offer them only if Claude's reading fails.
   const [check, setCheck] = useState<{ qs: TypedQ[]; when: "now" | "if-failed" } | null>(null);
   const [found, setFound] = useState<ReadDetails | null>(null);
+  const [readError, setReadError] = useState<string | null>(null);
   const [fixing, setFixing] = useState<TypedQ[]>([]);
   const [fixError, setFixError] = useState<string | null>(null);
   const saved = useRef(false);
@@ -195,6 +197,7 @@ export function AddTestFlow({ classId, onClose }: { classId?: string; onClose: (
       setCheck(out.kind === "check" ? { qs: editableQuestions(out.parsed), when: "now" } : null);
     } catch (e) {
       console.error("read", e);
+      setReadError(e instanceof Error ? e.message : String(e));
       if (!discarded.current) await markFailed(id);
     } finally {
       readingNow.current = false;
@@ -295,6 +298,7 @@ export function AddTestFlow({ classId, onClose }: { classId?: string; onClose: (
         classId={classId}
         progress={progress}
         found={found}
+        readError={readError}
         check={check?.when ?? null}
         onCheck={() => {
           setFixing(check?.qs ?? []);
@@ -631,6 +635,7 @@ function DetailsSheet({
   classId,
   progress,
   found,
+  readError,
   check,
   onCheck,
   onBack,
@@ -643,6 +648,8 @@ function DetailsSheet({
   progress?: string | null;
   /** What the device reader found; the server's `detected` wins when Claude read the test. */
   found?: ReadDetails | null;
+  /** Why this device's reading failed, if it did. */
+  readError?: string | null;
   check?: "now" | "if-failed" | null;
   onCheck?: () => void;
   onBack: () => void;
@@ -703,7 +710,7 @@ function DetailsSheet({
         : needsCheck
           ? "Read your pages, but some questions or choices were hard to read."
           : status === "failed"
-            ? "We couldn't read the pages. Fill these in and the test still saves."
+            ? `We couldn't read the pages (${versionLabel}). Fill these in and the test still saves.${readError ? ` Reason: ${readError}` : ""}`
             : source === "pdf"
             ? "Read from your PDF. Check it before you save."
             : `Read from your ${pages} ${pages === 1 ? "page" : "pages"}. Check it before you save.`;

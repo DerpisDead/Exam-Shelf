@@ -123,7 +123,7 @@ export async function readStoredTest(testId: string, uid: string, onProgress?: (
   const files: Blob[] = [];
   for (const p of pages ?? []) {
     const { data, error } = await supabase.storage.from(BUCKET).download(p.storage_path);
-    if (error || !data) throw new Error("download");
+    if (error || !data) throw new Error(`couldn't download page ${p.page_no} (${error?.message ?? "no file"})`);
     files.push(data);
   }
   return readTest({ testId, uid, source: test.source === "pdf" ? "pdf" : "scan", files, onProgress });

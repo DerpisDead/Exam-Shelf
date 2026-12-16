@@ -6,6 +6,7 @@ import { qk, useClasses, useLiveRow, useTest, useTestPages, type TestRow } from 
 import { longDate, shortDate } from "../lib/format";
 import { useUserId } from "../lib/auth";
 import { supabase, type Tables } from "../lib/supabase";
+import { versionLabel } from "../lib/version";
 import { markFailed, readStoredTest } from "../reading/run";
 import { Header } from "../ui/Header";
 import { Icon } from "../ui/Icon";
@@ -47,6 +48,10 @@ export function TestPage() {
   const toast = useToast();
   const uid = useUserId();
   const [viewing, setViewing] = useState<number | null>(null);
+  // This phone's own attempt: while it runs, a failure the server writes is not the last word,
+  // and if it fails, its reason is shown (a student can't overwrite the server's read_error).
+  const [retrying, setRetrying] = useState(false);
+  const [retryError, setRetryError] = useState<string | null>(null);
   const [more, setMore] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const status = test.data?.status;
@@ -83,15 +88,21 @@ export function TestPage() {
   const firstPhoto = urls.data?.[0];
 
   async function retry() {
+    setRetrying(true);
+    setRetryError(null);
     await supabase.from("tests").update({ status: "reading" }).eq("id", t.id);
     qc.invalidateQueries({ queryKey: qk.test(t.id) });
     try {
       const out = await readStoredTest(t.id, uid);
       if (out.kind === "check") toast({ text: "Read the pages, but some questions may have run together." });
-    } catch {
+    } catch (e) {
+      console.error("retry", e);
+      setRetryError(e instanceof Error ? e.message : String(e));
       await markFailed(t.id);
+    } finally {
+      setRetrying(false);
+      qc.invalidateQueries({ queryKey: qk.test(t.id) });
     }
-    qc.invalidateQueries({ queryKey: qk.test(t.id) });
   }
 
   async function remove() {
@@ -124,11 +135,23 @@ export function TestPage() {
               </Button>
             </div>
           </div>
-          {status === "failed" && (
+          {retrying && (
+            <>
+              <div className="sp-3" />
+              <p className="inline-note" aria-live="polite">
+                <Icon name="scan-line" size={16} /> Reading your pages on this device ({versionLabel}).
+              </p>
+            </>
+          )}
+          {status === "failed" && !retrying && (
             <>
               <div className="sp-3" />
               <p className="inline-error" role="alert">
-                <Icon name="circle-x" size={16} /> {t.read_error || "We couldn't read these pages."}{" "}
+                <Icon name="circle-x" size={16} />{" "}
+                <span>
+                  {retryError ? "We couldn't read these pages on this device." : t.read_error || "We couldn't read these pages."} ({versionLabel}){" "}
+                  {retryError && <span className="caption" style={{ display: "block" }}>Reason: {retryError}</span>}
+                </span>
                 <button type="button" className="es-link link-inline" onClick={retry}>Try again</button>
               </p>
             </>
