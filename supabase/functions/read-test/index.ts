@@ -121,6 +121,8 @@ Deno.serve(async (req) => {
   try {
     const db = userClient(req);
     const userId = await currentUserId(db);
+    // With no key, say so at once: the app reads pages on the device and only asks here for help.
+    if (!Deno.env.get("ANTHROPIC_API_KEY")) return json({ status: "no_key" });
     const { test_id } = await req.json();
     if (typeof test_id !== "string") throw new UserError("Missing test.");
     // RLS: the student can only see their own test.

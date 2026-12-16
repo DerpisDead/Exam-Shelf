@@ -4,7 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { qk, useClasses, useLiveRow, useTest, useTestPages, type TestRow } from "../data/queries";
 import { longDate, shortDate } from "../lib/format";
-import { callFunction, supabase, type Tables } from "../lib/supabase";
+import { useUserId } from "../lib/auth";
+import { supabase, type Tables } from "../lib/supabase";
+import { versionLabel } from "../lib/version";
+import { markFailed, readStoredTest, tagLocally } from "../reading/run";
 import { Header } from "../ui/Header";
 import { Icon } from "../ui/Icon";
 import { Button, Chips, EmptyState, IconButton, Kv, Placeholder, Row } from "../ui/kit";
@@ -43,13 +46,30 @@ export function TestPage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const toast = useToast();
+  const uid = useUserId();
   const [viewing, setViewing] = useState<number | null>(null);
+  // This phone's own attempt: while it runs, a failure the server writes is not the last word,
+  // and if it fails, its reason is shown (a student can't overwrite the server's read_error).
+  const [retrying, setRetrying] = useState(false);
+  const [retryError, setRetryError] = useState<string | null>(null);
   const [more, setMore] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const status = test.data?.status;
   const reading = status === "reading" || status === "uploading";
   useLiveRow("tests", testId, [qk.test(testId ?? ""), qk.tests], !reading);
   const urls = useSignedUrls(pages.data?.filter((p) => p.content_type.startsWith("image/")));
+  // Tests read before the device found topics: find them from the saved questions, once per visit.
+  const tagged = useRef<string | null>(null);
+  const untagged = status === "ready" && !test.data?.topics.length && (test.data?.question_count ?? 0) > 0;
+  useEffect(() => {
+    if (!untagged || !testId || tagged.current === testId) return;
+    tagged.current = testId;
+    tagLocally(testId)
+      .then((topics) => {
+        if (topics.length) qc.invalidateQueries({ queryKey: qk.test(testId) });
+      })
+      .catch((e) => console.error("topics", e));
+  }, [untagged, testId, qc]);
 
   if (test.isPending) {
     return (
@@ -80,9 +100,21 @@ export function TestPage() {
   const firstPhoto = urls.data?.[0];
 
   async function retry() {
+    setRetrying(true);
+    setRetryError(null);
     await supabase.from("tests").update({ status: "reading" }).eq("id", t.id);
     qc.invalidateQueries({ queryKey: qk.test(t.id) });
-    callFunction("read-test", { test_id: t.id }).catch((e: Error) => toast({ text: e.message }));
+    try {
+      const out = await readStoredTest(t.id, uid);
+      if (out.kind === "check") toast({ text: "Read the pages, but some questions may have run together." });
+    } catch (e) {
+      console.error("retry", e);
+      setRetryError(e instanceof Error ? e.message : String(e));
+      await markFailed(t.id);
+    } finally {
+      setRetrying(false);
+      qc.invalidateQueries({ queryKey: qk.test(t.id) });
+    }
   }
 
   async function remove() {
@@ -108,6 +140,7 @@ export function TestPage() {
             <div className="stack gap-2">
               <div>
                 <p className="card-h">{t.source === "typed" ? `${t.question_count ?? 0} typed questions` : t.source === "pdf" ? "PDF" : `${n} ${n === 1 ? "page" : "pages"}`}</p>
+                {t.source !== "typed" && status === "ready" && <p className="card-sub">{t.question_count ? `${t.question_count} ${t.question_count === 1 ? "question" : "questions"} read` : "No questions read"}</p>}
                 <p className="card-sub">{sourceLine(t)}</p>
               </div>
               <Button quiet sm style={{ alignSelf: "flex-start" }} onClick={() => setViewing(0)}>
@@ -115,11 +148,23 @@ export function TestPage() {
               </Button>
             </div>
           </div>
-          {status === "failed" && (
+          {retrying && (
+            <>
+              <div className="sp-3" />
+              <p className="inline-note" aria-live="polite">
+                <Icon name="scan-line" size={16} /> Reading your pages on this device ({versionLabel}).
+              </p>
+            </>
+          )}
+          {status === "failed" && !retrying && (
             <>
               <div className="sp-3" />
               <p className="inline-error" role="alert">
-                <Icon name="circle-x" size={16} /> {t.read_error || "We couldn't read these pages."}{" "}
+                <Icon name="circle-x" size={16} />{" "}
+                <span>
+                  {retryError ? "We couldn't read these pages on this device." : t.read_error || "We couldn't read these pages."} ({versionLabel}){" "}
+                  {retryError && <span className="caption" style={{ display: "block" }}>Reason: {retryError}</span>}
+                </span>
                 <button type="button" className="es-link link-inline" onClick={retry}>Try again</button>
               </p>
             </>
