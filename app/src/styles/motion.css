@@ -306,3 +306,5 @@ html[data-vt="search-back"]::view-transition-new(root) { animation: vt-fade-in 2
 }
 /* The search field draws its ring on the rounded pill; the input inside must not add a square one. */
 .es-search input:focus-visible { outline: none; animation: none; }
+/* The field has its own clear button; hide the browser's second one. */
+.es-search input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
