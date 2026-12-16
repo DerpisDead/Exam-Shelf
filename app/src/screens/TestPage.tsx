@@ -1,7 +1,8 @@
 // Screen 05: one test. Pages, practice facts, topics, and "Make a practice test".
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate as useRouterNavigate, useParams } from "react-router-dom";
+import { useNavigate } from "../lib/nav";
 import { qk, useClasses, useLiveRow, useTest, useTestPages, type TestRow } from "../data/queries";
 import { longDate, shortDate } from "../lib/format";
 import { callFunction, supabase, type Tables } from "../lib/supabase";
@@ -41,6 +42,7 @@ export function TestPage() {
   const pages = useTestPages(testId);
   const classes = useClasses();
   const navigate = useNavigate();
+  const routerNavigate = useRouterNavigate(); // the paper runs its own transition
   const qc = useQueryClient();
   const toast = useToast();
   const [viewing, setViewing] = useState<number | null>(null);
@@ -97,7 +99,7 @@ export function TestPage() {
 
   return (
     <div className="page--dock">
-      <Header title="Test" hero={t.title || "Untitled test"} sub={sub} onBack={() => paperBack(navigate, t.id)} right={{ icon: "ellipsis", label: "More", onClick: () => setMore(true) }} />
+      <Header title="Test" hero={t.title || "Untitled test"} sub={sub} onBack={() => paperBack(routerNavigate, t.id)} right={{ icon: "ellipsis", label: "More", onClick: () => setMore(true) }} />
       <div className="sp-6" />
       <div className="two-col">
         <div className="es-pad">

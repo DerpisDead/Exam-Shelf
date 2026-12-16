@@ -1,7 +1,8 @@
 // Screen 09, review: each question graded, with the reason, the source question and an appeal.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
+import { useNavigate } from "../lib/nav";
 import { qk, useAttemptBundle, type AttemptBundle, type QuestionRow } from "../data/queries";
 import { pad2, shortDate } from "../lib/format";
 import { callFunction, supabase } from "../lib/supabase";

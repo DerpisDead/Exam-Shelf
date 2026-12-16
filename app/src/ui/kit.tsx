@@ -1,8 +1,9 @@
 // Design-system parts as React components. Class names come from bundle.css (es-*) and the
 // screen parts from screens.css; nothing here invents a new visual treatment.
-import { type ButtonHTMLAttributes, type ReactNode } from "react";
+import { Children, isValidElement, useRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { colorVar } from "../lib/classes";
+import { useLiquidThumb } from "../lib/liquid";
 import { Icon, type IconName } from "./Icon";
 
 export function cx(...parts: (string | false | null | undefined)[]) {
@@ -73,9 +74,20 @@ export function Chip({
   );
 }
 
-export function Chips({ children, wrap, label, className }: { children: ReactNode; wrap?: boolean; label?: string; className?: string }) {
+/**
+ * A row of chips. A single-choice row (the default) slides one ink thumb under the pressed chip;
+ * `multi` rows, where several chips can be on, fill each chip on its own.
+ */
+export function Chips({ children, wrap, label, className, multi }: { children: ReactNode; wrap?: boolean; label?: string; className?: string; multi?: boolean }) {
+  const root = useRef<HTMLDivElement>(null);
+  const thumb = useRef<HTMLSpanElement>(null);
+  const pressed = Children.toArray(children)
+    .map((c) => (isValidElement<{ pressed?: boolean }>(c) && c.props.pressed ? "1" : "0"))
+    .join("");
+  useLiquidThumb(root, thumb, '.es-chip[aria-pressed="true"]', multi ? null : pressed);
   return (
-    <div className={cx("chips", wrap && "chips--wrap", className)} role="group" aria-label={label}>
+    <div ref={root} className={cx("chips", wrap && "chips--wrap", !multi && "chips--liquid", className)} role="group" aria-label={label}>
+      {!multi && <span className="chips__thumb" ref={thumb} aria-hidden="true" />}
       {children}
     </div>
   );

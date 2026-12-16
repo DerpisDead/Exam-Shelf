@@ -1,5 +1,6 @@
 // Screen 07: every practice set. The hero line names the single most useful next step.
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { useNavigate } from "../lib/nav";
 import { useAttempts, useClasses, useSets, useTests, type AttemptRow, type SetRow } from "../data/queries";
 import { clock, metaDate, pad2, shortDate } from "../lib/format";
 import { Header } from "../ui/Header";

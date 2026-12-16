@@ -1,7 +1,8 @@
 // Screen 06: set up a practice set. Claude writes it in the write-practice function.
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
+import { useNavigate } from "../lib/nav";
 import { qk, useAttemptBundle, useClasses, useTests, type TestRow } from "../data/queries";
 import { joinAnd, plural, shortDate } from "../lib/format";
 import { callFunction } from "../lib/supabase";
@@ -200,7 +201,7 @@ export function MakePractice() {
             <div className="es-gap-section" />
             <Section title="Focus on" sub="Leave all off to cover every topic" />
             <div className="es-pad">
-              <Chips wrap label="Focus on topics">
+              <Chips wrap multi label="Focus on topics">
                 {topics.map((t) => (
                   <Chip key={t} pressed={focusOn.includes(t)} onClick={() => setFocus(focusOn.includes(t) ? focusOn.filter((x) => x !== t) : [...focusOn, t])}>
                     {t}

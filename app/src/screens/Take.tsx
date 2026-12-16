@@ -1,7 +1,8 @@
 // Screen 08: taking a practice set. One question at a time; every answer saves as it changes.
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import { Navigate, useNavigate, useParams } from "react-router-dom";
+import { Navigate, useParams } from "react-router-dom";
+import { useNavigate } from "../lib/nav";
 import { qk, useAttemptBundle, useClasses, type AttemptBundle } from "../data/queries";
 import { useUserId } from "../lib/auth";
 import { clock, joinAnd, pad2, plural } from "../lib/format";

@@ -3,7 +3,8 @@
 import { useLayoutEffect, useRef } from "react";
 import type { ClassRow } from "../data/queries";
 import spines from "../assets/shelf-spines.svg";
-import { animate, reducedMotion, SPRING, SPRING_LAND } from "../lib/motion";
+import { animate, EASE_OUT, reducedMotion, SPRING, SPRING_LAND } from "../lib/motion";
+import { useNavigate } from "../lib/nav";
 import { cue } from "../lib/feedback";
 
 // Spine sizes in units where the tallest book is 126; the header scales them to its own height.
@@ -91,17 +92,50 @@ export function MiniShelf({ classes }: { classes: ClassRow[] }) {
 /**
  * The Shelf header's art. No classes: the full bookshelf picture, as before. With classes: an
  * empty shelf with your own classes standing at the right end of the top board, clear of the
- * greeting on the left.
+ * greeting on the left. The first time the Shelf shows in a session the books are set on the
+ * board one after another; a book lifts when you point at it, and opens its class when tapped.
  */
 export function HeaderArt({ classes }: { classes: ClassRow[] | undefined }) {
-  if (!classes?.length) return <img className="es-header__bg" src={spines} alt="" />;
+  const ref = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
+  const has = !!classes?.length;
+  useLayoutEffect(() => {
+    if (!has || !ref.current) return;
+    // Setup's last step flies the books here itself; otherwise shelve them once per session.
+    if (document.documentElement.dataset.vt === "shelf" || sessionStorage.getItem("es-shelved")) return;
+    sessionStorage.setItem("es-shelved", "1");
+    ref.current.querySelectorAll<HTMLElement>(".spine").forEach((el, i) => {
+      animate(
+        el,
+        [
+          { transform: "translateY(-70%) rotate(-10deg)", opacity: 0 },
+          { transform: "translateY(-50%) rotate(-7deg)", opacity: 1, offset: 0.15 },
+          { transform: "none", opacity: 1 },
+        ],
+        { duration: 620, delay: 160 + i * 75, easing: SPRING, fill: "backwards" },
+      );
+    });
+  }, [has]);
+  if (!has) return <img className="es-header__bg" src={spines} alt="" />;
   return (
-    <div className="hdr-art" aria-hidden="true">
+    <div className="hdr-art" aria-hidden="true" ref={ref}>
       <span className="hdr-art__board hdr-art__board--top" />
       <span className="hdr-art__board hdr-art__board--low" />
       <div className="hdr-art__books">
-        {classes.slice(0, 12).map((c, i) => (
-          <Spine key={c.id} cls={c} i={i} unit="art" />
+        {classes!.slice(0, 12).map((c, i) => (
+          <span
+            key={c.id}
+            className="hdr-art__book"
+            onClick={(e) => {
+              // The book slides up off the shelf, then its class opens.
+              const run = animate(e.currentTarget, [{ transform: "none" }, { transform: "translateY(-22%)" }], { duration: 160, easing: EASE_OUT, fill: "forwards" });
+              const go = () => navigate(`/class/${c.id}`);
+              if (run) run.onfinish = () => { go(); run.cancel(); };
+              else go();
+            }}
+          >
+            <Spine cls={c} i={i} unit="art" />
+          </span>
         ))}
       </div>
     </div>

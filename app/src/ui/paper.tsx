@@ -141,7 +141,7 @@ export function TestCard({ test, cls }: { test: TestRow; cls?: ClassRow }) {
   const reading = scoreLabel(test);
   const aria = [test.title, test.teacher, test.best_percent != null ? `best ${Math.round(test.best_percent)}%` : "not taken"].filter(Boolean).join(", ");
   return (
-    <Link className="es-card es-test es-press" to={`/test/${test.id}`} aria-label={aria} onClick={open}>
+    <Link className="es-card es-test es-press" to={`/test/${test.id}`} aria-label={aria} onClick={open} data-vt-own="">
       <div className="es-test__art" data-paper={test.id}>
         <TestPaper test={test} cls={cls} />
       </div>
@@ -169,7 +169,7 @@ export function TestCard({ test, cls }: { test: TestRow; cls?: ClassRow }) {
 export function TestRowLink({ test, cls, meta, right }: { test: TestRow; cls?: ClassRow; meta?: React.ReactNode; right?: React.ReactNode }) {
   const open = usePaperOpen(test.id);
   return (
-    <Link className="testrow" to={`/test/${test.id}`} onClick={open}>
+    <Link className="testrow" to={`/test/${test.id}`} onClick={open} data-vt-own="">
       <MiniPaper color={cls?.color ?? "cobalt"} id={test.id} />
       <span className="testrow__body">
         <span className="testrow__name">{test.title || "Untitled test"}</span>

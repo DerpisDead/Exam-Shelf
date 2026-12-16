@@ -1,0 +1,210 @@
+/* Exam Shelf motion and glass layer. Loads last. Glass is kept to chrome that floats over the
+   page (tab bar, top bar, toasts, docks, the sheet's scrim); content cards stay solid so text
+   always sits on an opaque surface. */
+
+:root {
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
+  /* glass */
+  --glass-fill: rgba(250, 250, 252, 0.62);
+  --glass-rim: rgba(255, 255, 255, 0.75);
+  --glass-edge: rgba(17, 17, 19, 0.08);
+  --glass-sheen: rgba(255, 255, 255, 0.55);
+  --glass-shadow: 0 12px 32px rgba(17, 17, 19, 0.14), 0 2px 6px rgba(17, 17, 19, 0.06);
+  --glass-blur: blur(22px) saturate(1.9) brightness(1.04);
+  --glass-ink: rgba(20, 21, 24, 0.72);
+}
+[data-theme="dark"] {
+  --glass-fill: rgba(36, 38, 43, 0.58);
+  --glass-rim: rgba(255, 255, 255, 0.14);
+  --glass-edge: rgba(0, 0, 0, 0.5);
+  --glass-sheen: rgba(255, 255, 255, 0.1);
+  --glass-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.35);
+  --glass-blur: blur(22px) saturate(1.6) brightness(0.92);
+  --glass-ink: rgba(242, 243, 245, 0.16);
+}
+
+/* ===================== screen transitions (lib/nav.ts) ===================== */
+/* Between tabs the tab bar and its add disc stay put while the page under them changes; the laptop
+   rail stays put on every move between its screens. Pushed screens cover the tab bar like a page. */
+html[data-vt^="tab"] .app-tabbar .es-tabbar { view-transition-name: tabbar; }
+html[data-vt^="tab"] .add-disc { view-transition-name: add-disc; }
+html[data-vt] .rail { view-transition-name: rail; }
+html[data-vt]::view-transition-group(rail) { animation-duration: 0s; }
+html[data-vt]::view-transition-old(tabbar) { animation: none; opacity: 0; }
+html[data-vt]::view-transition-new(tabbar) { animation: none; }
+/* Leaving the Shelf, the add disc tucks behind the bar; coming back, it rolls out from it. */
+html[data-vt]::view-transition-old(add-disc) { animation: vt-disc-out 200ms var(--ease-out) both; }
+html[data-vt]::view-transition-new(add-disc) { animation: vt-disc-in 420ms var(--ease-out-soft) 80ms both; }
+@keyframes vt-disc-out { to { opacity: 0; transform: translateX(-36px) scale(0.6) rotate(-90deg); } }
+@keyframes vt-disc-in { from { opacity: 0; transform: translateX(-36px) scale(0.6) rotate(-90deg); } }
+
+/* tabs: a short sideways drift in tab order, the old screen softening as the new one lands */
+html[data-vt="tab-fwd"]::view-transition-old(root) { animation: vt-tab-out-l 200ms ease-out both; }
+html[data-vt="tab-fwd"]::view-transition-new(root) { animation: vt-tab-in-r 360ms var(--ease-out) 40ms both; }
+html[data-vt="tab-back"]::view-transition-old(root) { animation: vt-tab-out-r 200ms ease-out both; }
+html[data-vt="tab-back"]::view-transition-new(root) { animation: vt-tab-in-l 360ms var(--ease-out) 40ms both; }
+@keyframes vt-tab-out-l { to { opacity: 0; transform: translateX(-18px) scale(0.99); filter: blur(3px); } }
+@keyframes vt-tab-out-r { to { opacity: 0; transform: translateX(18px) scale(0.99); filter: blur(3px); } }
+@keyframes vt-tab-in-r { from { opacity: 0; transform: translateX(26px); filter: blur(3px); } }
+@keyframes vt-tab-in-l { from { opacity: 0; transform: translateX(-26px); filter: blur(3px); } }
+
+/* push and back on a phone: the new screen slides over the old, which recedes and dims beneath it */
+html[data-vt="push"]::view-transition-old(root) { animation: vt-recede 440ms var(--ease-drawer) both; }
+html[data-vt="push"]::view-transition-new(root) { animation: vt-slide-in 440ms var(--ease-drawer) both; box-shadow: -18px 0 44px rgba(0, 0, 0, 0.22); }
+html[data-vt="back"]::view-transition-old(root) { z-index: 1; animation: vt-slide-out 380ms var(--ease-drawer) both; box-shadow: -18px 0 44px rgba(0, 0, 0, 0.22); }
+html[data-vt="back"]::view-transition-new(root) { animation: vt-unrecede 380ms var(--ease-drawer) both; }
+@keyframes vt-slide-in { from { transform: translateX(100%); } }
+@keyframes vt-slide-out { to { transform: translateX(100%); } }
+@keyframes vt-recede { to { transform: translateX(-26%); filter: brightness(0.78); } }
+@keyframes vt-unrecede { from { transform: translateX(-26%); filter: brightness(0.78); } }
+
+/* On a laptop a full-width slide is too much travel: the same direction, a fraction of the distance. */
+@media (min-width: 768px) {
+  html[data-vt="push"]::view-transition-old(root) { animation: vt-lap-out-l 200ms ease-out both; }
+  html[data-vt="push"]::view-transition-new(root) { animation: vt-lap-in-r 340ms var(--ease-out) 40ms both; box-shadow: none; }
+  html[data-vt="back"]::view-transition-old(root) { animation: vt-lap-out-r 200ms ease-out both; box-shadow: none; }
+  html[data-vt="back"]::view-transition-new(root) { animation: vt-lap-in-l 340ms var(--ease-out) 40ms both; }
+  @keyframes vt-lap-out-l { to { opacity: 0; transform: translateX(-24px); } }
+  @keyframes vt-lap-out-r { to { opacity: 0; transform: translateX(24px); } }
+  @keyframes vt-lap-in-r { from { opacity: 0; transform: translateX(40px); } }
+  @keyframes vt-lap-in-l { from { opacity: 0; transform: translateX(-40px); } }
+}
+
+/* theme: the new colours spread as a circle from the tapped button (lib/motion.ts revealFrom) */
+html[data-vt="theme"]::view-transition-old(root), html[data-vt="theme"]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+/* ===================== liquid glass ===================== */
+/* A glass surface: frosted fill, a bright rim that catches light at the top-left and bottom-right,
+   and a soft sheen across its upper half. */
+.glass { position: relative; isolation: isolate; background: var(--glass-fill);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shadow), inset 0 0 0 0.5px var(--glass-edge); }
+.glass::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(180deg, var(--glass-sheen), transparent 52%); opacity: 0.9; }
+.glass::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; padding: 1px;
+  background: linear-gradient(140deg, var(--glass-rim), transparent 34%, transparent 64%, var(--glass-rim));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; }
+
+/* Tab bar: one glass capsule; an ink bead marks the current tab and flows between tabs. */
+.es-tabbar.glass { gap: var(--space-1); background: var(--glass-fill); box-shadow: var(--glass-shadow), inset 0 0 0 0.5px var(--glass-edge); }
+.es-tabbar .es-tab { z-index: 1; background: transparent; color: var(--ink);
+  transition: color 220ms ease 90ms, transform var(--duration-press) var(--ease-out); }
+.es-tabbar .es-tab[aria-current="page"] { background: transparent; color: var(--on-action); }
+.es-tabbar .es-tab .es-icon { transition: transform 360ms var(--ease-out-soft); }
+.es-tabbar .es-tab[aria-current="page"] .es-icon { transform: scale(1.06); }
+.es-tabbar__blob { position: absolute; left: 0; top: 0; z-index: 0; border-radius: var(--radius-pill); transform-origin: 0 0; pointer-events: none;
+  background: var(--action); box-shadow: 0 6px 14px rgba(17, 17, 19, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.16); will-change: transform; }
+[data-theme="dark"] .es-tabbar__blob { box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5), inset 0 -1px 0 rgba(17, 17, 19, 0.2); }
+
+/* The add disc: solid ink with a glass rim; the plus turns a quarter on press. */
+.add-disc { position: relative; box-shadow: 0 10px 24px rgba(17, 17, 19, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 0 0 0.5px rgba(255, 255, 255, 0.12); }
+[data-theme="dark"] .add-disc { box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55), inset 0 -1px 0 rgba(17, 17, 19, 0.25); }
+.add-disc .es-icon { transition: transform 300ms var(--ease-out-soft); }
+.add-disc:active .es-icon { transform: rotate(90deg) scale(0.92); }
+@media (hover: hover) and (pointer: fine) { .add-disc:hover .es-icon { transform: rotate(90deg); } }
+
+/* Under the floating tab bar and the action docks the page blurs progressively, the way it
+   would through thick glass, so the controls read cleanly over any content. */
+.app-tabbar::before { content: ""; position: absolute; left: 0; right: 0; top: -36px; bottom: calc(-1 * (var(--space-5) + env(safe-area-inset-bottom)));
+  z-index: -1; pointer-events: none; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  -webkit-mask-image: linear-gradient(to top, #000 38%, transparent); mask-image: linear-gradient(to top, #000 38%, transparent);
+  background: linear-gradient(to top, color-mix(in srgb, var(--canvas) 55%, transparent), transparent); }
+.dock { isolation: isolate; background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--canvas) 80%, transparent) 40%); }
+.dock::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 45%); mask-image: linear-gradient(to bottom, transparent, #000 45%); }
+@media (min-width: 1024px) { .app-tabbar::before { display: none; } }
+
+/* ===================== liquid thumbs (lib/liquid.ts) ===================== */
+.chips--liquid, .seg, .rail__nav { position: relative; }
+.chips--liquid > .es-chip { position: relative; z-index: 1; transition: color 200ms ease 110ms, border-color 200ms ease, transform var(--duration-press) var(--ease-out); }
+.chips--liquid > .es-chip[aria-pressed="true"] { background: transparent; border-color: transparent; color: var(--on-action); }
+.chips--liquid > .es-chip:active { transform: scale(0.96); }
+.chips__thumb, .seg__thumb, .rail__blob { position: absolute; left: 0; top: 0; z-index: 0; opacity: 0; border-radius: var(--radius-pill);
+  transform-origin: 0 0; pointer-events: none; will-change: transform; }
+.chips__thumb { background: var(--action); box-shadow: 0 3px 8px rgba(17, 17, 19, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.14); }
+.seg__thumb { background: var(--surface); box-shadow: 0 1px 3px rgba(17, 17, 19, 0.12), 0 4px 10px rgba(17, 17, 19, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.6); }
+[data-theme="dark"] .seg__thumb { background: #34363c; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08); }
+.seg button { position: relative; z-index: 1; transition: transform var(--duration-press) var(--ease-out); }
+.seg button[aria-pressed="true"] { background: transparent; box-shadow: none; }
+.seg button:active { transform: scale(0.96); }
+.rail__blob { background: var(--action); box-shadow: 0 6px 16px rgba(17, 17, 19, 0.2); }
+.rail__item { position: relative; z-index: 1; transition: color 200ms ease 100ms, background-color var(--duration-press) ease; }
+.rail__item.active { background: transparent; }
+@media (hover: hover) and (pointer: fine) { .rail__item.active:hover { background: transparent; } }
+/* Browsers snapshot a backdrop blur as a pale rectangle; for the length of a tab switch the bar
+   wears an almost-opaque fill instead, which reads the same over the faded page. */
+html[data-vt^="tab"] .es-tabbar.glass { -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in srgb, var(--surface) 94%, transparent); }
+
+/* ===================== glass title bar (ui/Header.tsx GlassBar) ===================== */
+.glassbar { position: fixed; top: 0; left: 0; right: 0; z-index: 6; padding: max(var(--space-2), env(safe-area-inset-top)) var(--space-3) 0; pointer-events: none; }
+.glassbar__bar { max-width: 560px; margin: 0 auto; height: 52px; display: grid; grid-template-columns: var(--size-icon-button) 1fr var(--size-icon-button); align-items: center;
+  padding: 0 var(--space-1); border-radius: var(--radius-pill); color: var(--ink);
+  background: var(--glass-fill); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shadow), inset 0 0 0 0.5px var(--glass-edge), inset 0 1px 0 var(--glass-sheen);
+  opacity: 0; transform: translateY(-14px) scale(0.96); transition: opacity 160ms ease-out, transform 200ms var(--ease-out); }
+.glassbar__title { margin: 0; text-align: center; font: 500 15px/20px var(--font-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  opacity: 0; transform: translateY(8px); transition: opacity 160ms ease-out, transform 200ms var(--ease-out); }
+.glassbar[data-on] { pointer-events: none; }
+.glassbar[data-on] .glassbar__bar { pointer-events: auto; opacity: 1; transform: none; transition: opacity 240ms ease-out, transform 460ms var(--spring, var(--ease-out)); }
+.glassbar[data-on] .glassbar__title { opacity: 1; transform: none; transition: opacity 260ms ease-out 80ms, transform 380ms var(--ease-out-soft) 80ms; }
+@media (min-width: 1024px) { .app-shell .glassbar { left: 232px; } }
+
+/* ===================== the header ===================== */
+/* A fine grain over the dark slab gives it the tooth of printed board instead of flat black. */
+.es-header::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0.09; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.es-header { box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.07); }
+
+/* Scrolling, the header's picture drifts slower than the page and its big line softens away as
+   the glass bar takes over the title. Driven by scroll position, so it runs off the main thread. */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .es-header__bg, .hdr-art { animation: hdr-parallax linear both; animation-timeline: scroll(root); animation-range: 0 360px; }
+    .es-header__greeting, .es-header__hero, .es-header__title, .score-line { animation: hdr-recede linear both; animation-timeline: scroll(root); animation-range: 0 240px; }
+  }
+}
+@keyframes hdr-parallax { to { transform: translateY(96px) scale(1.06); } }
+@keyframes hdr-recede { to { opacity: 0.2; transform: translateY(-16px) scale(0.98); filter: blur(2px); } }
+
+/* ===================== toast (ui/Toast.tsx) ===================== */
+.toast { overflow: hidden; touch-action: none; user-select: none; color: #ffffff;
+  background: rgba(22, 23, 27, 0.74); -webkit-backdrop-filter: blur(22px) saturate(1.7); backdrop-filter: blur(22px) saturate(1.7);
+  box-shadow: 0 14px 34px rgba(12, 12, 14, 0.3), inset 0 0 0 0.5px rgba(255, 255, 255, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transition: transform 520ms var(--spring, var(--ease-out)), opacity 260ms ease-out; }
+[data-theme="dark"] .toast { background: rgba(58, 60, 67, 0.66); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55), inset 0 0 0 0.5px rgba(255, 255, 255, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.14); }
+@starting-style { .toast { transform: translateY(28px) scale(0.94); opacity: 0; } }
+.toast[data-state="closed"] { transform: translateY(14px) scale(0.97); opacity: 0; transition: transform 220ms var(--ease-out), opacity 180ms ease-out; }
+.toast .es-link { color: #ffffff; opacity: 0.82; }
+.toast__time { position: absolute; left: var(--space-5); right: var(--space-5); bottom: 0; height: 2px; border-radius: 2px; transform-origin: 0 50%;
+  background: rgba(255, 255, 255, 0.38); pointer-events: none; }
+
+/* ===================== sheets (ui/Sheet.tsx) ===================== */
+/* The page behind a sheet frosts over instead of just dimming. */
+.scrim { -webkit-backdrop-filter: blur(6px) saturate(1.2); backdrop-filter: blur(6px) saturate(1.2); background: color-mix(in srgb, var(--header-scrim) 80%, transparent);
+  transition: opacity 240ms ease-out; }
+.scrim[data-state="closed"] { opacity: 0; }
+.sheet-handle { display: flex; flex-direction: column; gap: var(--space-5); margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-5)) 0; padding: var(--space-4) var(--space-5) 0; touch-action: none; cursor: grab; }
+.sheet-handle:active { cursor: grabbing; }
+.es-sheet { transition: transform var(--duration-sheet) var(--ease-drawer); box-shadow: var(--shadow-float), inset 0 1px 0 rgba(255, 255, 255, 0.7); }
+[data-theme="dark"] .es-sheet { box-shadow: var(--shadow-float), inset 0 1px 0 rgba(255, 255, 255, 0.07); }
+.es-sheet[data-state="closed"] { transform: translateY(100%); transition: transform 240ms cubic-bezier(0.4, 0, 1, 1); }
+.grabber { transition: width 200ms var(--ease-out), background-color 200ms ease; }
+.sheet-handle:active .grabber { width: 48px; background: var(--line-control); }
+@media (min-width: 768px) {
+  .sheet-handle { cursor: default; touch-action: auto; }
+  .sheet-wrap .es-sheet { transition: transform 320ms var(--spring, var(--ease-out)), opacity 200ms ease-out; }
+  .sheet-wrap .es-sheet[data-state="closed"] { transform: scale(0.96); opacity: 0; transition: transform 180ms var(--ease-out), opacity 160ms ease-out; }
+}
+
+/* ===================== shelf header books (ui/ShelfArt.tsx) ===================== */
+.hdr-art__book > .spine { display: block; }
+.hdr-art__book { display: block; line-height: 0; transform-origin: 50% 100%; pointer-events: auto; cursor: pointer; }
+.shelf-hdr .es-header::before, .shelf-hdr .es-header__greeting, .shelf-hdr .es-header__sub, .shelf-hdr .es-header__bar { pointer-events: none; }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .hdr-art__book { transition: transform 280ms var(--ease-out-soft); }
+  .hdr-art__book:hover { transform: translateY(-9%); }
+  .hdr-art__book:has(+ .hdr-art__book:hover) { transform: rotate(-2deg); }
+  .hdr-art__book:hover + .hdr-art__book { transform: rotate(2deg); }
+}

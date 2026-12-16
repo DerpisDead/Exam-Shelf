@@ -1,10 +1,11 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { unwatchSet, watchedSets, WATCH_EVENT } from "../data/actions";
 import { useSets } from "../data/queries";
 import { useToast } from "./Toast";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { AddTestFlow } from "../screens/AddTest";
 import { Icon, type IconName } from "./Icon";
+import { liquidSlide } from "../lib/liquid";
 
 type AddOptions = { classId?: string };
 const AddTestContext = createContext<(o?: AddOptions) => void>(() => {});
@@ -18,9 +19,19 @@ const TABS: { to: string; icon: IconName; label: string }[] = [
 ];
 
 function TabBar({ add }: { add?: () => void }) {
+  const nav = useRef<HTMLElement>(null);
+  const blob = useRef<HTMLSpanElement>(null);
+  const { pathname } = useLocation();
+  // The ink drop under the current tab. Moving tabs, it stretches toward the new one like a bead
+  // of liquid, then settles round under it.
+  useLayoutEffect(() => {
+    const active = nav.current?.querySelector<HTMLElement>('.es-tab[aria-current="page"]');
+    liquidSlide(blob.current, active, "x");
+  }, [pathname]);
   return (
     <div className="es-tabbar-dock app-tabbar">
-      <nav className="es-tabbar" aria-label="Main">
+      <nav className="es-tabbar glass" aria-label="Main" ref={nav}>
+        <span className="es-tabbar__blob" ref={blob} aria-hidden="true" />
         {TABS.map((t) => (
           <NavLink key={t.to} to={t.to} end={t.to === "/"} className="es-tab">
             <Icon name={t.icon} />
@@ -38,13 +49,21 @@ function TabBar({ add }: { add?: () => void }) {
 }
 
 function Rail({ add }: { add: () => void }) {
+  const nav = useRef<HTMLElement>(null);
+  const blob = useRef<HTMLSpanElement>(null);
+  const { pathname } = useLocation();
+  useLayoutEffect(() => {
+    const active = nav.current?.querySelector<HTMLElement>(".rail__item.active");
+    liquidSlide(blob.current, active, "y");
+  }, [pathname]);
   return (
     <aside className="rail" aria-label="Main">
       <p className="rail__brand">Exam Shelf</p>
       <button type="button" className="es-btn es-btn--block rail__add" onClick={add}>
         <Icon name="plus" size={18} /> Add a test
       </button>
-      <nav className="rail__nav">
+      <nav className="rail__nav" ref={nav}>
+        <span className="rail__blob" ref={blob} aria-hidden="true" />
         {TABS.map((t) => (
           <NavLink key={t.to} to={t.to} end={t.to === "/"} className="rail__item">
             <Icon name={t.icon} size={20} />

@@ -1,7 +1,8 @@
 // Screen 06, frame 2: Claude writing the set, with the real stages from the job.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Navigate, useNavigate, useParams } from "react-router-dom";
+import { Navigate, useParams } from "react-router-dom";
+import { useNavigate } from "../lib/nav";
 import { startAttempt, watchSet } from "../data/actions";
 import { qk, useClasses, useLiveRow, useSet, useTests } from "../data/queries";
 import { useUserId } from "../lib/auth";

@@ -116,3 +116,27 @@ export function takeShelfIntro(): boolean {
   shelfIntro = false;
   return v;
 }
+
+/**
+ * Change the theme as a circle of the new colours spreading from the point that was tapped.
+ * `update` must change the DOM synchronously (wrap React state in flushSync).
+ */
+export async function revealFrom(x: number, y: number, update: () => void): Promise<void> {
+  const doc = document as VTDocument & { startViewTransition?: (cb: () => void) => { ready: Promise<void>; finished: Promise<void> } };
+  if (!doc.startViewTransition || reducedMotion()) return update();
+  const r = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+  document.documentElement.dataset.vt = "theme";
+  try {
+    const t = doc.startViewTransition(update);
+    await t.ready;
+    document.documentElement.animate(
+      { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+      { duration: 640, easing: EASE_IN_OUT, pseudoElement: "::view-transition-new(root)" },
+    );
+    await t.finished;
+  } catch {
+    // A skipped transition still applied the update.
+  } finally {
+    if (document.documentElement.dataset.vt === "theme") delete document.documentElement.dataset.vt;
+  }
+}

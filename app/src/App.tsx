@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { useProfile } from "./data/queries";
 import { useAuth, useSignInHold } from "./lib/auth";
+import { useLinkTransitions } from "./lib/nav";
 import { ClassPage } from "./screens/ClassPage";
 import { History } from "./screens/History";
 import { MakePractice } from "./screens/MakePractice";
@@ -26,6 +27,7 @@ export default function App() {
 
 function SignedIn() {
   const profile = useProfile();
+  useLinkTransitions();
   if (profile.isLoading) return null;
   if (profile.data && !profile.data.setup_done) return <Setup />;
   return (

@@ -1,6 +1,7 @@
 // Screen 09: the score, topics weakest first, this class so far. On a laptop the review sits beside it.
 import { useLayoutEffect, useRef } from "react";
-import { Navigate, useNavigate, useParams } from "react-router-dom";
+import { Navigate, useParams } from "react-router-dom";
+import { useNavigate } from "../lib/nav";
 import { qk, useAttemptBundle, useAttempts, useClasses, useLiveRow, useSets, type AttemptBundle } from "../data/queries";
 import { pct, plural } from "../lib/format";
 import { Header } from "../ui/Header";

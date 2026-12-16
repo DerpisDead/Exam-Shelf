@@ -1,6 +1,7 @@
 // Screen 04: one class, its tests grouped by month, and "Practice this class".
 import { useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
+import { useNavigate } from "../lib/nav";
 import { useClasses, useTests, type TestRow } from "../data/queries";
 import { monthLabel, plural } from "../lib/format";
 import { Header } from "../ui/Header";

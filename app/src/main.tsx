@@ -5,14 +5,18 @@ import { BrowserRouter } from "react-router-dom";
 import App from "./App";
 import { AuthProvider } from "./lib/auth";
 import { primeFeedback } from "./lib/feedback";
+import { SPRING } from "./lib/motion";
 import { applyTheme, watchSystemTheme } from "./lib/theme";
 import "./styles/tokens.css";
 import "./styles/bundle.css";
 import "./styles/screens.css";
 import "./styles/app.css";
+import "./styles/motion.css";
 import { ToastProvider } from "./ui/Toast";
 
 applyTheme();
+// CSS transitions share the JS spring (a sampled linear() curve) through this variable.
+document.documentElement.style.setProperty("--spring", SPRING);
 watchSystemTheme();
 primeFeedback();
 
